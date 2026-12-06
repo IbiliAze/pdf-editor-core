@@ -4,9 +4,10 @@
 # db-network to reach the shared MySQL through proxysql, the same way the other
 # stacks on this swarm do.
 #
-# Deploy on the manager:
-#   docker build -t pdf-editor-api:latest server/
-#   API_IMAGE_TAG=latest docker stack deploy -c docker-compose.yml pdf-editor
+# GitLab CI deploys it (.gitlab-ci.yml). By hand, on the manager, logged in
+# to registry.gitlab.com, with a pipeline whose API image is still there:
+#   API_IMAGE=registry.gitlab.com/projects4833423/pdf-editor/api:<pipeline> \
+#     docker stack deploy --with-registry-auth -c docker-compose.yml pdf-editor
 #
 # Then install the nginx site (see README.md):
 #   sudo cp pdf-editor.conf /opt/stacks/proxy/conf.d/
@@ -36,9 +37,10 @@ services:
           - node.role == manager
 
   pdf-editor-api:
-    # Built on the manager by CI and tagged with the pipeline id, so every
-    # pipeline, even one that only changed a variable, restarts the service.
-    image: pdf-editor-api:${API_IMAGE_TAG:-latest}
+    # Built on the build runner, pulled from GitLab's registry and tagged with
+    # the pipeline id, so every pipeline, even one that only changed a
+    # variable, restarts the service.
+    image: ${API_IMAGE:?API_IMAGE is not set; the deploy job sets it to the registry image to run}
     # Written by the pipeline from the PROD_ENV CI/CD variable. It carries the
     # DB_* settings, so the database credentials are never in this file or the
     # image.
@@ -58,10 +60,23 @@ services:
       replicas: 1
       placement:
         constraints:
-          # The image is built on the manager and never pushed to a registry.
+          # Where it has always run, beside the editor; the swarm's only
+          # manager is app-primary.
           - node.role == manager
       restart_policy:
         condition: any
+      # The new task starts and passes its healthcheck before the old one
+      # stops, so the API has no gap. Sessions live in MySQL; the in-memory
+      # rate limits and the hourly prune do no harm doubled while both run.
+      # A new task runs any new migration while the old one still serves, so
+      # migrations stay additive (they are append-only already). Swarm puts
+      # the old task back if the new one fails within a minute.
+      update_config:
+        order: start-first
+        failure_action: rollback
+        monitor: 60s
+      rollback_config:
+        order: start-first
 
 networks:
   # Created by the swarm/monitoring setup; shared with the reverse proxy so it

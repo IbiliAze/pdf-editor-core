@@ -4,3 +4,6 @@ dist
 *.db-wal
 *.db-shm
 src/test
+# Environment files hold secrets and never belong in the build context.
+*.env
+.env*

@@ -3,74 +3,62 @@ stages:
   - build
   - deploy
 
-default:
-  tags:
-    - app-primary
-  cache:
-    # Keyed on the lockfiles: a dependency change invalidates it, an ordinary
-    # commit reuses it.
-    key:
-      files:
-        - package-lock.json
-        - server/package-lock.json
-    paths:
-      - node_modules/
-      - server/node_modules/
+# Every job but the deploy runs on the build runner (an Intel NUC, set up by
+# ansible-ubuntu-runner), in throwaway node:26.12.1-alpine containers, so
+# nothing is installed on that host and nothing outlives a job. It builds the
+# editor (dist/, kept as an artifact) and the API image, which goes to this
+# project's GitLab registry; app-primary only copies the one and pulls the
+# other. To run them on app-primary again, set BUILD_RUNNER_TAG to
+# `app-primary`.
+#
+# The API image is tagged with the pipeline, so every pipeline deploys an
+# image of its own. The registry keeps only the newest (its cleanup policy),
+# and dist/ is kept for a week. To roll back, open the earlier pipeline
+# (Deployments > Environments > production lists them), re-run its
+# build:image (and its build, if the pipeline is more than a week old), then
+# its deploy. Pipelines from before 6 Dec 2026 have no build:image: their
+# deploy builds the image on app-primary, as it did then.
+variables:
+  BUILD_RUNNER_TAG: ibi-NUC8i7BEH-16GB-4vcpu-256GB
+  API_IMAGE: $CI_REGISTRY_IMAGE/api:$CI_PIPELINE_ID
 
-.node: &node
-  variables:
-    # mise refuses an untrusted mise.toml, and the checkout is new every job.
-    MISE_TRUSTED_CONFIG_PATHS: $CI_PROJECT_DIR
-    MISE_YES: "1"
-  before_script:
-    # Node comes from mise.toml (26.12.1, the same version as the API image),
-    # not from the runner's own Node: this is a shell runner, and the host's
-    # apt Node is whatever it was given first. mise and its Node live in the
-    # gitlab-runner home, so only the first job downloads anything.
-    #
-    # The setup runs under a flock because jobs of one stage run side by side
-    # and apt and the mise installer must not run twice at once. libatomic1 is
-    # there because nodejs.org's Linux build, which mise installs, needs
-    # libatomic.so.1, and a Debian host that only had the apt nodejs may lack it.
-    - export PATH="$HOME/.local/bin:$PATH"
-    - mkdir -p "$HOME/.local/bin"
-    - |
-      flock "$HOME/.local/bin/.mise-install.lock" bash -eo pipefail -c '
-        missing=""
-        command -v curl >/dev/null 2>&1 || missing="$missing ca-certificates curl"
-        dpkg -s libatomic1 >/dev/null 2>&1 || missing="$missing libatomic1"
-        if [ -n "$missing" ]; then
-          sudo apt-get update
-          sudo apt-get install -y $missing
-        fi
-        command -v mise >/dev/null 2>&1 || curl -fsSL https://mise.run | MISE_VERSION=v2026.10.25 sh
-      '
-    - mise install
-    - mise exec -- node --version
-    - mise exec -- npm --version
-
+# Lint and unit tests of the editor. The repository is copied into the
+# container, not mounted writable, so node_modules never lands in the
+# runner's working tree.
 test:app:
-  <<: *node
   stage: test
+  tags:
+    - $BUILD_RUNNER_TAG
   only:
     - main
     - merge_requests
   script:
-    - mise exec -- npm ci
-    - mise exec -- npm run lint
-    - mise exec -- npm test
+    - |
+      docker run --rm -v "$CI_PROJECT_DIR:/src:ro" -e CI=true node:26.12.1-alpine sh -euc '
+        cp -a /src /app
+        cd /app
+        npm ci --no-audit --no-fund
+        npm run lint
+        npm test
+      '
 
+# Typecheck and tests of the API (configuration only: see CLAUDE.md).
 test:api:
-  <<: *node
   stage: test
+  tags:
+    - $BUILD_RUNNER_TAG
   only:
     - main
     - merge_requests
   script:
-    - cd server
-    - mise exec -- npm ci
-    - mise exec -- npm run typecheck
-    - mise exec -- npm test
+    - |
+      docker run --rm -v "$CI_PROJECT_DIR:/src:ro" -e CI=true node:26.12.1-alpine sh -euc '
+        cp -a /src /app
+        cd /app/server
+        npm ci --no-audit --no-fund
+        npm run typecheck
+        npm test
+      '
 
 # Dependency gate; deploy waits for it. audit-ci runs `npm audit` over
 # package-lock.json and server/package-lock.json, and fails on any high or critical
@@ -81,8 +69,7 @@ test:api:
 test:audit:
   stage: test
   tags:
-    - app-primary
-  cache: []
+    - $BUILD_RUNNER_TAG
   only:
     - main
     - merge_requests
@@ -93,58 +80,138 @@ test:audit:
         npx --yes audit-ci@7.1.0 --config audit-ci.jsonc --directory server
       '
 
+# The editor: static files, served on app-primary by a stock nginx. The
+# container is kept until `docker cp` has taken dist/ out of it, which leaves
+# the files owned by the runner user, so the next checkout can clean them.
 build:
-  <<: *node
   stage: build
+  tags:
+    - $BUILD_RUNNER_TAG
   only:
     - main
   needs:
     - test:app
+  variables:
+    BUILD_CONTAINER: pdf-editor-build-$CI_JOB_ID
   script:
-    - mise exec -- npm ci
-    - mise exec -- npm run build
+    - |
+      docker run --name "$BUILD_CONTAINER" -v "$CI_PROJECT_DIR:/src:ro" -e CI=true node:26.12.1-alpine sh -euc '
+        cp -a /src /app
+        cd /app
+        npm ci --no-audit --no-fund
+        npm run build
+      '
+    - rm -rf dist
+    - docker cp "$BUILD_CONTAINER:/app/dist" dist
+  after_script:
+    - docker rm -f "$BUILD_CONTAINER" >/dev/null 2>&1 || true
   artifacts:
     paths:
       - dist/
     expire_in: 1 week
 
+# The registry login lives in a directory made for the job (DOCKER_CONFIG) and
+# removed after it, so the job's token never stays in the runner user's
+# ~/.docker. The token only works while the job runs.
+.registry-login:
+  variables:
+    DOCKER_CONFIG: /tmp/docker-config-$CI_JOB_ID
+  before_script:
+    - mkdir -p -m 700 "$DOCKER_CONFIG"
+    - printf '%s' "$CI_JOB_TOKEN" | docker login -u gitlab-ci-token --password-stdin "$CI_REGISTRY"
+  after_script:
+    - docker logout "$CI_REGISTRY" >/dev/null 2>&1 || true
+    - rm -rf "$DOCKER_CONFIG"
+
+# The API image, built from server/ with no secret in it (the environment
+# arrives at deploy time) and checked for env files before it is pushed, as
+# every project's is. The runner keeps no copy; its build cache makes the next
+# build quick.
+build:image:
+  extends: .registry-login
+  stage: build
+  tags:
+    - $BUILD_RUNNER_TAG
+  only:
+    - main
+  needs:
+    - test:api
+    - test:audit
+  script:
+    - docker build -t "$API_IMAGE" server/
+    - |
+      docker run --rm --entrypoint sh "$API_IMAGE" -c '
+        found=$(find /app -name node_modules -prune -o \( -name ".env" -o -name ".env.*" -o -name "*.env" \) ! -name "*.example" -print)
+        if [ -n "$found" ]; then echo "The image holds env files: $found" >&2; exit 1; fi
+      '
+    - docker push "$API_IMAGE"
+  after_script:
+    - docker rmi "$API_IMAGE" >/dev/null 2>&1 || true
+    - !reference [.registry-login, after_script]
+
+# It builds nothing: it pulls this pipeline's API image, deploys it and waits
+# until the API runs it (a new task must pass its healthcheck and stay up for
+# a minute, or Swarm puts the old one back and this job fails). Only then does
+# it copy the editor's files, so a rolled-back API never faces a newer editor,
+# install the nginx site and remove the images the API no longer uses: this
+# host keeps no images of its own.
 deploy:
+  extends: .registry-login
   stage: deploy
+  tags:
+    - app-primary
   only:
     - main
   needs:
     - job: build
       artifacts: true
+    - job: build:image
     - job: test:api
     - job: test:audit
+  # One deploy at a time, a rollback included.
+  resource_group: deploy-pdf-editor
+  environment:
+    name: production
+    url: https://pdf-editor.eightmile.co.uk
   script:
-    # Unique tag per pipeline so Swarm always sees a new image reference and
-    # redeploys, even when only a CI/CD variable changed and the commit didn't.
-    - export TAG="$CI_PIPELINE_ID"
+    - test -n "$PROD_ENV" || { echo "PROD_ENV is not set - see the note at the end of this file" >&2; exit 1; }
+    - |
+      docker pull --quiet "$API_IMAGE" || {
+        echo "Could not pull $API_IMAGE. The registry keeps only the newest image: to roll back to this pipeline, re-run its build:image first, then this job." >&2
+        exit 1
+      }
 
     # The API's whole environment file arrives as one CI/CD variable and is
-    # written where the compose file mounts it. It is not baked into the
+    # written where the compose file reads it. It is not baked into the
     # image, so the image holds no secrets and a variable change needs no
     # rebuild, only a redeploy.
-    - test -n "$PROD_ENV" || (echo "PROD_ENV is not set - see the note at the end of this file" && exit 1)
     - sudo mkdir -p /opt/pdf-editor/dist
     - printf '%s\n' "$PROD_ENV" | sudo tee /opt/pdf-editor/api.env >/dev/null
     - sudo chmod 600 /opt/pdf-editor/api.env
 
-    # Static app.
+    - docker stack deploy --with-registry-auth --resolve-image never -c docker-compose.yml pdf-editor
+    # Only the API: the editor's nginx runs a stock image that this deploy
+    # does not change.
+    - bash deploy/ci/wait-for-stack.sh pdf-editor "$CI_PIPELINE_ID" 600 pdf-editor_pdf-editor-api
+
+    # Static app. Files are added, never removed, so a page opened before this
+    # deploy can still load the chunks it asks for later.
     - sudo cp -a dist/. /opt/pdf-editor/dist/
     - sudo cp nginx/default.conf /opt/pdf-editor/nginx.conf
-
-    # The API image is built here because the service is pinned to this node.
-    - docker build -t pdf-editor-api:$TAG server/
-    - API_IMAGE_TAG=$TAG docker stack deploy --resolve-image never -c docker-compose.yml pdf-editor
 
     - sudo cp pdf-editor.conf /opt/stacks/proxy/conf.d/
     - docker exec $(docker ps -q -f name=proxy_nginx) nginx -t
     - docker exec $(docker ps -q -f name=proxy_nginx) nginx -s reload
 
-    # Drop older images to stop the host filling up.
-    - docker images "pdf-editor-api" --format '{{.Repository}}:{{.Tag}}' | grep -v ":$TAG$" | xargs -r docker rmi -f || true
+    # Keep only what runs. Swarm has settled (above), so the old task is gone;
+    # an image still in use refuses removal and goes on a later run.
+    # `pdf-editor-api:*` is the old scheme's image, built on this host.
+    - |
+      { docker images "$CI_REGISTRY_IMAGE/api" --format '{{.Repository}}:{{.Tag}}' | grep -vxF "$API_IMAGE"
+        docker images pdf-editor-api --format '{{.Repository}}:{{.Tag}}'
+      } | xargs -r docker rmi >/dev/null 2>&1 || true
+  after_script:
+    - !reference [.registry-login, after_script]
 
 # Required CI/CD variables (Settings > CI/CD > Variables):
 #
@@ -181,5 +248,5 @@ deploy:
 # TO DISK), or every connection is refused.
 #
 # Changing it and re-running the pipeline is enough to redeploy: the
-# per-pipeline TAG guarantees Swarm notices. The file lands at
+# per-pipeline image tag guarantees Swarm notices. The file lands at
 # /opt/pdf-editor/api.env on the manager, mode 600, and is never committed.

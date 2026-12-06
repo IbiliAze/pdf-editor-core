@@ -275,11 +275,20 @@ with the sitemap submitted before any of this is indexed.
 
 ## Deploy
 
-GitLab CI lints and tests both packages, builds the app, then on the manager:
-copies `dist/` to `/opt/pdf-editor/dist` and the app nginx config to
-`/opt/pdf-editor/nginx.conf`, builds the API image tagged with the commit,
-deploys the `pdf-editor` swarm stack, and installs `pdf-editor.conf` into the
-shared proxy.
+GitLab CI lints and tests both packages, builds the editor (`dist/`) and the
+API image on the build runner, and pushes the image to the project's GitLab
+registry, tagged with the pipeline id. Then, on the manager, it pulls that
+image, deploys the `pdf-editor` swarm stack and waits until the API runs it.
+Only then does it copy `dist/` to `/opt/pdf-editor/dist` and the app nginx
+config to `/opt/pdf-editor/nginx.conf`, and install `pdf-editor.conf` into the
+shared proxy. Files are added to `/opt/pdf-editor/dist`, never removed, so a
+page opened before a deploy can still load its chunks.
+
+The API updates start-first: the new task passes its healthcheck before the
+old one stops, and Swarm puts the old one back if the new one fails within a
+minute (the deploy then fails and the editor's files stay as they were). A
+new task runs new migrations while the old one still serves, which is one more
+reason they stay additive.
 
 Both services join the shared `monitoring-network` overlay and publish no host
 ports; the proxy reaches them as `pdf-editor:80` and `pdf-editor-api:3000`. The
@@ -290,8 +299,14 @@ The API's configuration comes from one protected CI/CD variable, `PROD_ENV`,
 holding the whole environment file (start from `server/api.env.example`; the
 required keys are listed at the end of `.gitlab-ci.yml`). The pipeline writes
 it to `/opt/pdf-editor/api.env` on the manager, mode 600, where the compose
-file mounts it. Change the variable and re-run the pipeline to redeploy: the
+file reads it. Change the variable and re-run the pipeline to redeploy: the
 image is tagged with the pipeline id, so Swarm always restarts the service.
+
+To roll back, open the earlier pipeline (Deployments > Environments >
+production lists them), re-run its `build:image`, then its `deploy`. The
+registry keeps only the newest API image, and `dist/` is kept for a week, so
+for an older pipeline re-run its `build` too. The rebuild uses that
+pipeline's commit, but today's `PROD_ENV`.
 
 The `pdf_editor` database and its user are created by hand once, on the MySQL
 server, and the user must also be known to proxysql or every connection is
