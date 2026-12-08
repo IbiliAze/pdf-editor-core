@@ -276,7 +276,8 @@ with the sitemap submitted before any of this is indexed.
 ## Deploy
 
 GitLab CI lints and tests both packages, builds the editor (`dist/`) and the
-API image on the build runner, and pushes the image to the project's GitLab
+API image on the build runner, an Intel NUC (the dependency audit runs beside
+the tests on a second one, a Raspberry Pi), and pushes the image to the project's GitLab
 registry, tagged with the pipeline id. Then, on the manager, it pulls that
 image, deploys the `pdf-editor` swarm stack and waits until the API runs it.
 Only then does it copy `dist/` to `/opt/pdf-editor/dist` and the app nginx

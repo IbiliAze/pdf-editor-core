@@ -8,8 +8,13 @@ stages:
 # nothing is installed on that host and nothing outlives a job. It builds the
 # editor (dist/, kept as an artifact) and the API image, which goes to this
 # project's GitLab registry; app-primary only copies the one and pulls the
-# other. To run them on app-primary again, set BUILD_RUNNER_TAG to
-# `app-primary`.
+# other. test:audit, a few seconds of asking the npm registry, runs beside the
+# other tests on the second build runner, a Raspberry Pi (PI_RUNNER_TAG,
+# arm64); node:26.12.1-alpine is built for arm64 too. The other jobs stay on
+# the NUC: the Pi is about six times slower at CPU-bound work, so test:api
+# would end after test:app instead of beside it. To keep test:audit off the
+# Pi, set PI_RUNNER_TAG to the NUC's tag; to run every job on app-primary
+# again, set both variables to `app-primary`.
 #
 # The API image is tagged with the pipeline, so every pipeline deploys an
 # image of its own. The registry keeps only the newest (its cleanup policy),
@@ -20,6 +25,7 @@ stages:
 # deploy builds the image on app-primary, as it did then.
 variables:
   BUILD_RUNNER_TAG: ibi-NUC8i7BEH-16GB-4vcpu-256GB
+  PI_RUNNER_TAG: raspberrypi-4GB-4vcpu-64GB
   API_IMAGE: $CI_REGISTRY_IMAGE/api:$CI_PIPELINE_ID
 
 # Lint and unit tests of the editor. The repository is copied into the
@@ -69,7 +75,7 @@ test:api:
 test:audit:
   stage: test
   tags:
-    - $BUILD_RUNNER_TAG
+    - $PI_RUNNER_TAG
   only:
     - main
     - merge_requests
