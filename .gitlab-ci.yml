@@ -25,7 +25,7 @@ stages:
 # deploy builds the image on app-primary, as it did then.
 variables:
   BUILD_RUNNER_TAG: ibi-NUC8i7BEH-16GB-4vcpu-256GB
-  PI_RUNNER_TAG: raspberrypi-4GB-4vcpu-64GB
+  PI_RUNNER_TAG: raspberrypi-4GB-4vcpu-128GB
   API_IMAGE: $CI_REGISTRY_IMAGE/api:$CI_PIPELINE_ID
 
 # Lint and unit tests of the editor. The repository is copied into the
