@@ -18,7 +18,7 @@ On the branch `megalife-structure`, phase by phase. [The plan's status](docs/pla
 
 - **Text editing never rewrites content streams.** It covers the old run with a
   rectangle in the sampled background colour and draws the replacement at the
-  run's original baseline and angle (`src/features/text-edit/draw.ts`). The
+  run's original baseline and angle (`apps/client/src/modules/text/infrastructure/drawEdits.ts`). The
   covered text is still in the file. Only redaction removes content.
 - **pdf-lib writes every object it has loaded**, referenced or not. A redacted
   page must be a fresh page holding a raster in a rebuilt document. Copying the

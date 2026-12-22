@@ -13,7 +13,7 @@ The open document is not like other state. It holds the bytes of PDFs and live p
 
 ## Decision
 
-- **The document, the selection and undo** stay in zustand, in the contexts that own them.
+- **The document, the selection and undo** stay in zustand, in the contexts that own them. So does what is open on the screen: a dialog, a search.
 - **Everything the server knows** (the account, the downloads) is RTK Query's, with endpoints made from `ROUTES`, as in the other products. So are the preferences of the shell.
 - Neither store reads the other. A component may read both.
 - A zustand selector that builds an object or an array is wrapped in `useShallow`, or its component renders for ever.
@@ -37,4 +37,4 @@ The open document is not like other state. It holds the bytes of PDFs and live p
 ## How it shows up in the code
 
 - `apps/client/src/modules/document/application/`: the document's store.
-- `apps/client/src/store/`: the Redux store and its endpoints.
+- `apps/client/src/store/`: the Redux store. A context adds its own endpoints, as `modules/account/infrastructure/accountApi.ts` does.

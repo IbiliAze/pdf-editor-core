@@ -70,7 +70,7 @@ An entry in `ALLOWED_EDGES` or a list like it is a decision, with its reason bes
 In `apps/*` and `packages/*`, the imports at the top of a file stand under banners in a fixed order. A banner is exactly 90 characters: slashes, then `?` before a label of odd length or `??` before one of even length, then the label. After the last import come 88 slashes and `??`. A section without imports is left out. `apps/api/src/conventions.test.ts` checks it.
 
 - **api:** `PACKAGES`, `CONFIG`, `DB`, `INFRA`, `PRESENTATION`, `SUPPORT`, `SHARED`, `ERRORS`, `TOKENS`, `TYPES`, `PORTS`, `USE-CASES`, `DOMAIN`
-- **client and site:** `PACKAGES`, `TEST`, `STORE`, `SERVER`, `SOCKETS`, `HOOKS`, `TYPES`, `UTILS`, `FACTORIES`, `THEME`, `STYLES`, `COMPONENTS`
+- **client and site:** `PACKAGES`, `TEST`, `STORE`, `SERVER`, `SOCKETS`, `CONTEXTS`, `USE-CASES`, `DOMAIN`, `INFRA`, `HOOKS`, `TYPES`, `UTILS`, `FACTORIES`, `THEME`, `STYLES`, `COMPONENTS`
 - **packages:** `PACKAGES`, `TYPES`, then one of `SCHEMAS`, `DOMAIN`, `UTILS`
 
 ## Writing

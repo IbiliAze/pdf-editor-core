@@ -14,7 +14,7 @@ The product is in the browser: 9,000 lines that read, change and write PDFs. 0.x
 `apps/client/src/modules/<context>/` has the API's four layers and these contexts: `document`, `pages`, `text`, `markup`, `forms`, `redaction`, `search`, `decorations`, `export`, `account`, `workspace`.
 
 - **`domain` is pure**: no React, no pdf.js, no pdf-lib, no DOM. `infrastructure` is where the PDF libraries are.
-- **A context adds itself through the registry** and is imported by no central file. It registers elements, tools, panels, commands, page layers, dialogs, exporters and export steps.
+- **A context adds itself through the registry** and is imported by no central file. It hands over one `Contribution`: elements, sessions, tools, panels, commands, page layers, what stays mounted (dialogs, cards), exporters and export steps.
 - **Export steps have an order**, each with a name and a place in it. Two steps with one name are an error when the editor starts.
 - An element belongs to its context, and joins the union of elements by declaration merging there.
 
@@ -37,4 +37,5 @@ The product is in the browser: 9,000 lines that read, change and write PDFs. 0.x
 ## How it shows up in the code
 
 - `apps/client/src/modules/boundaries.test.ts`: `ALLOWED_EDGES`, and what `domain` may import.
-- `apps/client/src/modules/workspace/application/registry.ts`.
+- `apps/client/src/modules/workspace/application/contracts.ts` (`Contribution`) and `registry.ts`.
+- `apps/client/src/modules/all.ts`: the one list of contexts, and `all.test.ts`: what they add up to.

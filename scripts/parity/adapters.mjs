@@ -46,4 +46,7 @@ const classic = {
   downloadButton: (page) => page.getByRole('button', { name: 'Download PDF' }).click(),
 };
 
-export const ADAPTERS = { classic };
+/** The rebuilt editor before its new look: the same controls, under `/app`. */
+const rebuilt = { ...classic, path: '/app' };
+
+export const ADAPTERS = { classic, rebuilt };

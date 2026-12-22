@@ -13,7 +13,7 @@ const AREAS = [
   },
   {
     roots: ['apps/client/src', 'apps/client/app', 'apps/client/scripts', 'apps/site/src', 'apps/site/app'],
-    order: [['PACKAGES'], ['TEST'], ['STORE'], ['SERVER'], ['SOCKETS'], ['HOOKS'], ['TYPES'], ['UTILS'], ['FACTORIES'], ['THEME'], ['STYLES'], ['COMPONENTS']],
+    order: [['PACKAGES'], ['TEST'], ['STORE'], ['SERVER'], ['SOCKETS'], ['CONTEXTS'], ['USE-CASES'], ['DOMAIN'], ['INFRA'], ['HOOKS'], ['TYPES'], ['UTILS'], ['FACTORIES'], ['THEME'], ['STYLES'], ['COMPONENTS']],
   },
   {
     roots: ['packages/contracts/src', 'packages/tokens/src'],

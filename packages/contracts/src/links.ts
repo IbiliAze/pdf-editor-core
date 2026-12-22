@@ -18,3 +18,10 @@ const tagged = (base: string, medium: 'app' | 'email', campaign: string): string
 export const eightmileUrl = (placement: Placement, base: typeof EIGHTMILE_HOME | typeof EIGHTMILE_SAAS = EIGHTMILE_SAAS): string => tagged(base, 'app', placement);
 
 export const eightmileEmailUrl = (campaign: EmailCampaign): string => tagged(EIGHTMILE_SAAS, 'email', campaign);
+
+/** The legal pages of the site, for the editor and the site to link to. */
+export const LEGAL_PAGES = [
+  { path: '/privacy', label: 'Privacy' },
+  { path: '/terms', label: 'Terms' },
+  { path: '/cookies', label: 'Cookies' },
+] as const;

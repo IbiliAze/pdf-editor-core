@@ -3,7 +3,7 @@ Hub: [docs/README.md](../README.md)
 
 This file records what has happened to [PLAN-megalife-structure.md](PLAN-megalife-structure.md), session by session. Where the plan and the code disagree, the code wins, and this file says so.
 
-Last updated: 2026-12-22, session 2.
+Last updated: 2026-12-22, session 3.
 
 ## 1. Phase board
 
@@ -12,8 +12,8 @@ Last updated: 2026-12-22, session 2.
 | 0 | Repositories and baseline | done (session 1) | Four repositories in a GitLab group of their own, each mirrored on GitHub (core public, the suites private). The old app in a worktree beside this checkout (`../.old-app`, `a2066e1`) with a MySQL of its own. The recorders are in `scripts/parity/`, what they recorded in `.data/baseline/` (git-ignored). See §2 and §4. |
 | 1 | Skeleton | done (session 1) | The workspace, `packages/contracts`, `packages/tokens`, `configs/`, nine records, the hub and its checker. The test of the import banners lives in `apps/api`, so it comes with phase 2. |
 | 2 | API | done (session 2) | `apps/api`: the kernel, four contexts, the commands, the account import. Its answers match 0.x's but for a list of differences that are meant, each with why (`scripts/parity/expected-api.json`). The import was rehearsed from a MySQL that 0.x itself had filled. See §2. |
-| 3 | Editor engine | next | Starts with a small proof that Next and pdf.js get on under `/app` |
-| 4 | Editor look | | Stops for the owner to look at it running |
+| 3 | Editor engine | done (session 3) | `apps/client`: eleven contexts that plug into one registry, with the look of 0.x. The recorded exports match but for five that are meant to differ, each with why (`scripts/parity/expected-exports.json`). See §2 and §4. |
+| 4 | Editor look | next | Stops for the owner to look at it running |
 | 5 | Site | | |
 | 6 | Deploy | | |
 | 7 | Suites | | |
@@ -54,6 +54,8 @@ Every row is a command that was run and what it printed.
 | D8 | The import refuses a database that has an account, and has `--rehearse` | A second run would bring back whoever deleted their account since ([ADR-0010](../adrs/0010-accounts-are-copied-from-mysql-once-with-their-sessions.md)) |
 | D9 | Mail over SMTP with a user name needs TLS | A password would travel in the open without it. Checked with a real email in phase 9 |
 | D10 | Every process of the API's tests has a database of its own, `<TEST_DATABASE_URL>_<n>` | The suites empty the tables, and one after another they took twice as long |
+| D11 | The wrapping of text, on the page and in the file, is one function (`document/domain/wrap.ts`) | Two that nearly agreed are how a text box came to look one way and download another |
+| D12 | What is seen (`presentation`, `components`, `app`) is left out of the client's coverage gate until phase 4 | Phase 4 writes all of it again. Its tests come with it, and the exclusion goes |
 
 ## 4. Findings
 
@@ -66,6 +68,17 @@ What the baseline showed about the old app. A fix is listed as an expected diffe
 | F3 | On a page with a CropBox, what was added lands beside where it was placed. Scenario `cropped-source` | Fixed in phase 3, with a test (it was in the plan) |
 | F4 | The settings that 0.x's server has name a port, and a level the new logger calls something else | The level is understood. The image sets its own port, which wins over the file: checked on the staging copy in phase 6 |
 | F5 | The limits count the address that the one proxy before the API writes last | The staging copy's check asks for two visitors to be counted apart, in phase 6, and it is looked at on the server before 1.0.0 |
+| F6 | A font the PDF brought along was used again for a second text without asking whether it has its letters | Fixed in phase 3, with a test |
+| F7 | A page with a `/UserUnit` is shown larger by it, and what is added is not | A known limit, as in 0.x. Such files are plans and posters |
+| F8 | A letter outside Western Europe's, such as "Ł", typed into a form made the download fail | Fixed in phase 3, with a test |
+| F9 | A long text box wraps on the screen and was one line in the file, running off the page | Fixed in phase 3, with a test |
+| F10 | The same failure as F8 for a watermark in a standard font | Fixed in phase 3, with a test |
+| F11 | In a new file, and in the picture of a redacted page, an answered field lost its box | Fixed in phase 3, with a test |
+| F12 | Smaller ones: a radio button chosen beforehand was not recognised; restyling a text used the toolbar's family; inserting a protected or damaged file failed without a word; no warning before unsaved work is lost; a box resized past its opposite edge slid away | Fixed in phase 3, with tests |
+
+### For phase 9
+
+The plan says that an editor open from before lets downloads through while the old API is stopped. It does not: an answer of 502 is read as "not signed in", so whoever has a tab open is asked to sign up and cannot download until the switch is made. The time between the two is therefore kept short, and the release says so.
 
 ## 5. How to run the baseline again
 
