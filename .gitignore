@@ -6,3 +6,6 @@ server/*.db
 server/*.db-wal
 server/*.db-shm
 *.local
+
+# Baseline recordings and other local data for the restructure (docs/plans/PLAN-megalife-structure.md)
+.data/
