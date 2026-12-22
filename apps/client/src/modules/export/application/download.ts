@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
 import { openDocument } from '../../document';
-import { commitSession, editor, markSaved, registry, type ExportOptions } from '../../workspace';
+import { commitSession, editor, kindOf, markSaved, registry, type ExportOptions } from '../../workspace';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
 import { exportStateOf } from './exportState';
 import { chooseStrategy } from './strategy';
@@ -42,19 +42,34 @@ export const setDownloadGate = (next: DownloadGate): (() => void) => {
 /** When the last download finished, and whether the dialog that asks how is open. */
 export const useDownloads = create<{ lastDownloadAt: number | null; dialogOpen: boolean }>()(() => ({ lastDownloadAt: null, dialogOpen: false }));
 
+/**
+ * The pages that have to be read before they can be written. A new file is made from what was read off all of them. In the
+ * original file, changed text is written over the line it stood in, and a radio button is known by its place among the
+ * others of the document.
+ */
+const unreadPages = (pageIds: string[]): string[] => {
+  const { pages, elements, formValues, pageText } = openDocument.get();
+  const needsAll = chooseStrategy(exportStateOf(), pageIds) === 'rebuild' || Object.keys(formValues).length > 0;
+  const rewritten = new Set(elements.filter(el => kindOf(el)?.pageText).map(el => el.pageId));
+  return pages.map(({ id }) => id).filter(id => !pageText[id] && (needsAll || rewritten.has(id)));
+};
+
 const write = async ({ fileName, exporter: wanted, ...options }: DownloadRequest): Promise<DownloadedFile> => {
   const { exporters } = registry();
   const exporter = exporters.find(({ id }) => id === wanted) ?? exporters[0];
   // What is still being typed belongs in the file.
   commitSession();
   const pageIds = options.pageIds?.length ? options.pageIds : openDocument.get().pages.map(page => page.id);
-  // A new file is written from what was read off its pages, and one that never came into view has not been read.
-  if (chooseStrategy(exportStateOf(), pageIds) === 'rebuild') await openDocument.get().ensureAllPageText();
+  // A page that never came into view has not been read, nor has one that was turned since.
+  for (let unread = unreadPages(pageIds); unread.length; unread = unreadPages(pageIds)) {
+    for (const pageId of unread) await openDocument.get().ensurePageText(pageId);
+  }
   const state = exportStateOf();
+  const written = openDocument.get().snapshot();
   const bytes = await exporter.write(state, options);
   const name = `${fileName || state.fileName || 'document'}.${exporter.extension}`;
   saveFile(bytes, name, exporter.mime);
-  if (!options.pageIds?.length) markSaved();
+  if (!options.pageIds?.length) markSaved(written);
   return { fileName: name, pageCount: pageIds.length, byteSize: bytes.byteLength };
 };
 

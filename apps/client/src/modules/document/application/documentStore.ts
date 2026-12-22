@@ -14,6 +14,7 @@ import {
   type FormValue,
   type History,
   type ImageAsset,
+  type Page,
   type PageText,
   type Snapshot,
 } from '../domain';
@@ -25,8 +26,7 @@ interface OpenDocument extends Snapshot, History {
   sources: Record<string, SourceDoc>;
   /** each page's text, by its id. Read when the page first comes into view, or is needed */
   pageText: Record<string, PageText>;
-  /** pages that are being read now */
-  pendingText: Record<string, boolean>;
+  /** each page's form fields, read with its text. They stay when it is turned, out of place until it is read again */
   formFields: Record<string, FormField[]>;
   fileName: string;
 }
@@ -43,7 +43,6 @@ export interface DocumentStore extends OpenDocument {
 
   ensurePageText: (pageId: string) => Promise<void>;
   ensureAllPageText: (onProgress?: (done: number, total: number) => void) => Promise<void>;
-  invalidatePageText: (pageIds: string[]) => void;
 
   snapshot: () => Snapshot;
   /** Changes the document, as one step that undo takes back. */
@@ -67,7 +66,6 @@ const NOTHING_OPEN: OpenDocument = {
   sources: {},
   pages: [],
   pageText: {},
-  pendingText: {},
   formFields: {},
   fileName: '',
   elements: [],
@@ -81,6 +79,41 @@ const letGo = (sources: Record<string, SourceDoc>): void => {
   // It may be gone already, and there is nothing to do about it then.
   for (const { pdfjs } of Object.values(sources)) void Promise.resolve(pdfjs.destroy()).catch(() => undefined);
   forgetDocument();
+};
+
+/** Pages that are being read now. Whoever asks for one of them waits for the same reading. */
+const reading = new Map<string, Promise<void>>();
+
+/** What was read off a page lies where the page had it, so it goes when the page is turned, and is read again. */
+const withoutTurned = ({ pages, pageText }: OpenDocument, next: Snapshot): Partial<OpenDocument> => {
+  if (next.pages === pages) return next;
+  const angles = new Map(pages.map(page => [page.id, totalRotation(page)]));
+  const turned = new Set(next.pages.filter(page => (angles.get(page.id) ?? totalRotation(page)) !== totalRotation(page)).map(page => page.id));
+  return turned.size ? { ...next, pageText: Object.fromEntries(Object.entries(pageText).filter(([id]) => !turned.has(id))) } : next;
+};
+
+/** Reads a page as it is turned now. One that is turned meanwhile is read again, and one that is gone is let go. */
+const readInto = async (get: () => DocumentStore, set: (update: (s: DocumentStore) => Partial<DocumentStore>) => void, pageId: string): Promise<void> => {
+  const pageNow = (): Page | undefined => get().pages.find(({ id }) => id === pageId);
+  const page = pageNow();
+  if (!page || get().pageText[pageId]) return;
+  let content = NOTHING_READ;
+  try {
+    const pdfjs = page.source.kind === 'pdf' ? get().sources[page.source.docId]?.pdfjs : undefined;
+    if (page.source.kind === 'pdf' && pdfjs) {
+      const pdfPage = await pdfjs.getPage(page.source.pageIndex + 1);
+      content = await readPage(pdfPage, pdfPage.getViewport({ scale: 1, rotation: totalRotation(page) }), page);
+    }
+  } catch {
+    // A page that cannot be read can still be shown, turned and drawn on.
+  }
+  const after = pageNow();
+  if (!after) return;
+  if (totalRotation(after) !== totalRotation(page)) {
+    await readInto(get, set, pageId);
+    return;
+  }
+  set(s => ({ pageText: { ...s.pageText, [pageId]: content.text }, formFields: { ...s.formFields, [pageId]: content.fields } }));
 };
 
 /**
@@ -120,25 +153,12 @@ export const useDocument = create<DocumentStore>()((set, get) => ({
     set(NOTHING_OPEN);
   },
 
-  ensurePageText: async pageId => {
-    const { pageText, pendingText, pages, sources } = get();
-    const page = pages.find(candidate => candidate.id === pageId);
-    if (!page || pageText[pageId] || pendingText[pageId]) return;
-    set(s => ({ pendingText: { ...s.pendingText, [pageId]: true } }));
-    let content = NOTHING_READ;
-    try {
-      const pdfjs = page.source.kind === 'pdf' ? sources[page.source.docId]?.pdfjs : undefined;
-      if (page.source.kind === 'pdf' && pdfjs) {
-        const pdfPage = await pdfjs.getPage(page.source.pageIndex + 1);
-        content = await readPage(pdfPage, pdfPage.getViewport({ scale: 1, rotation: totalRotation(page) }), page);
-      }
-    } catch {
-      // A page that cannot be read can still be shown, turned and drawn on.
-    }
-    set(s => {
-      const { [pageId]: _done, ...stillReading } = s.pendingText;
-      return { pageText: { ...s.pageText, [pageId]: content.text }, formFields: { ...s.formFields, [pageId]: content.fields }, pendingText: stillReading };
-    });
+  ensurePageText: pageId => {
+    const underWay = reading.get(pageId);
+    if (underWay) return underWay;
+    const read = readInto(get, set, pageId).finally(() => reading.delete(pageId));
+    reading.set(pageId, read);
+    return read;
   },
 
   ensureAllPageText: async onProgress => {
@@ -149,17 +169,15 @@ export const useDocument = create<DocumentStore>()((set, get) => ({
     }
   },
 
-  invalidatePageText: pageIds => set(s => ({ pageText: Object.fromEntries(Object.entries(s.pageText).filter(([id]) => !pageIds.includes(id))) })),
-
   snapshot: () => snapshotOf(get()),
 
   commit: update => {
     const before = snapshotOf(get());
     const next = update(before);
-    if (!isSameSnapshot(before, next)) set({ ...next, ...recorded(get(), before) });
+    if (!isSameSnapshot(before, next)) set({ ...withoutTurned(get(), next), ...recorded(get(), before) });
   },
 
-  setNow: update => set(update(snapshotOf(get()))),
+  setNow: update => set(withoutTurned(get(), update(snapshotOf(get())))),
 
   pushHistory: () => set(recorded(get(), snapshotOf(get()))),
 
@@ -167,7 +185,7 @@ export const useDocument = create<DocumentStore>()((set, get) => ({
     const state = get();
     const before = state.past.at(-1);
     if (!before) return false;
-    set({ ...before, past: state.past.slice(0, -1), future: [...state.future, snapshotOf(state)] });
+    set({ ...withoutTurned(state, before), past: state.past.slice(0, -1), future: [...state.future, snapshotOf(state)] });
     return true;
   },
 
@@ -175,7 +193,7 @@ export const useDocument = create<DocumentStore>()((set, get) => ({
     const state = get();
     const next = state.future.at(-1);
     if (!next) return false;
-    set({ ...next, future: state.future.slice(0, -1), past: [...state.past, snapshotOf(state)] });
+    set({ ...withoutTurned(state, next), future: state.future.slice(0, -1), past: [...state.past, snapshotOf(state)] });
     return true;
   },
 

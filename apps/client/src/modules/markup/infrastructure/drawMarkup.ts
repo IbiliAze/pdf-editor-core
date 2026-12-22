@@ -1,5 +1,5 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
-import { BlendMode, LineCapStyle, rgb } from 'pdf-lib';
+import { BlendMode, degrees, LineCapStyle, rgb } from 'pdf-lib';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
 import { wrapLines } from '../../document';
 import { colorOf, drawDisplayText, sanitizeForFont, widthOf } from '../../export';
@@ -132,10 +132,16 @@ export async function drawShape(el: ShapeElement, ctx: ExportCtx): Promise<void>
   }
 }
 
-/** The picture is put into the file once, however often it is shown. */
+/**
+ * The picture is put into the file once, however often it is shown. pdf-lib places it by its own bottom left corner and
+ * turns it around that, and which corner of its box as shown that is depends on how far it was turned with its page.
+ */
 export async function drawImage(el: ImageElement, ctx: ExportCtx): Promise<void> {
   const asset = ctx.state.assets[el.assetId];
   if (!asset) return;
   const image = await ctx.once(`image:${el.assetId}`, () => (asset.mime === 'image/png' ? ctx.out.embedPng(asset.bytes) : ctx.out.embedJpg(asset.bytes)));
-  ctx.page.drawImage(image, { ...ctx.rectToPdf(el.x, el.y, el.w, el.h), opacity: el.opacity ?? 1 });
+  const turn = el.turn ?? 0;
+  const [width, height] = turn % 180 ? [el.h, el.w] : [el.w, el.h];
+  const [x, y] = ctx.toPdf(turn === 180 || turn === 270 ? el.x + el.w : el.x, turn === 0 || turn === 270 ? el.y + el.h : el.y);
+  ctx.page.drawImage(image, { x, y, width, height, rotate: degrees(ctx.totalRotation - turn), opacity: el.opacity ?? 1 });
 }

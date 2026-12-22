@@ -21,8 +21,8 @@ import { splitRanges } from '../domain/split';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 /**
- * Turns pages by a multiple of 90 degrees and carries what was added along. What was read off them is dropped, to be
- * read again at the new angle.
+ * Turns pages by a multiple of 90 degrees and carries what was added along. The document drops what was
+ * read off them, to be read again at the new angle.
  */
 export const rotatePages = (ids: readonly string[], delta: number): void => {
   if (!ids.length) return;
@@ -31,11 +31,10 @@ export const rotatePages = (ids: readonly string[], delta: number): void => {
     const elements = s.elements.map((el): EditorElement => {
       const from = ids.includes(el.pageId) ? before.get(el.pageId) : undefined;
       if (!from) return el;
-      return kindOf(el)?.rotatePage?.(el, p => rotatePointForPage(p, delta, from.width, from.height)) ?? el;
+      return kindOf(el)?.rotatePage?.(el, p => rotatePointForPage(p, delta, from.width, from.height), delta) ?? el;
     });
     return { ...s, pages: turned(s.pages, [...ids], delta), elements };
   });
-  openDocument.get().invalidatePageText([...ids]);
 };
 
 /** Takes pages out, and what was added to them. The last page stays: a document has one. */

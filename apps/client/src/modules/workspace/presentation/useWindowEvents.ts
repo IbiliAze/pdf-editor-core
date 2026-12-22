@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
 import { commandFor } from '../application/commands';
 import { dragTo, endDrag } from '../application/drag';
+import { commitSession } from '../application/elements';
 import { hasUnsavedWork } from '../application/unsaved';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
@@ -19,6 +20,8 @@ export const useWindowEvents = (): void => {
       command.run();
     };
     const onLeave = (event: BeforeUnloadEvent) => {
+      // What is still being typed is in the document only once it is committed.
+      commitSession();
       if (hasUnsavedWork()) event.preventDefault();
     };
     window.addEventListener('keydown', onKey);

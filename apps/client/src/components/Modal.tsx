@@ -14,17 +14,24 @@ interface Props {
 export default function Modal({ title, onClose, children, footer, width = 420 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
+  const latestOnClose = useRef(onClose);
+  latestOnClose.current = onClose;
+
+  // Once, as it opens. Whoever types in it draws it again with every letter, and the focus has to stay in their field.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        latestOnClose.current();
       }
     };
     window.addEventListener('keydown', onKey, true);
-    ref.current?.querySelector<HTMLElement>('input, button, textarea, select')?.focus();
+    const dialog = ref.current;
+    if (dialog && !dialog.contains(document.activeElement)) {
+      (dialog.querySelector<HTMLElement>('input, textarea, select') ?? dialog.querySelector('button'))?.focus();
+    }
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="modal-backdrop" onPointerDown={onClose}>

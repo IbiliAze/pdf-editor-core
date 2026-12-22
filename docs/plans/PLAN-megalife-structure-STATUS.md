@@ -39,6 +39,9 @@ Every row is a command that was run and what it printed.
 | 2 | `scripts/parity/api.mjs` against the new API, compared with the old | 69 answers, 8 limits, 8 mails; nothing differs that is not meant to |
 | 2 | `/code-review high` of the phase | 8 findings. 7 were in the new code and are fixed, each with a test that failed first; one is about the flow and waits for the owner |
 | 2 | `scripts/parity/accounts.mjs`: five people sign up with 0.x, are imported, and use 1.0.0 | 4 accounts (one had left), 7 sessions, 2 links, 2 downloads. Rehearsal, import, and a second import that is refused. Their sessions, passwords and links all work |
+| 3 | `pnpm client:test` | 500 tests; 99 % of lines, 95 % of branches, 96 % of functions, without what is seen (D12) |
+| 3 | `scripts/parity/exports.mjs` against the new editor, under the content security policy it will have, compared with the old | 29 scenarios: 24 the same, 5 different as listed in `expected-exports.json`, each looked at by eye |
+| 3 | `/code-review high` of the phase | 9 findings, all real and all fixed, each with a test that failed first. 4 came with the move (typing a password, the colour of shapes, Find losing its place, unsaved work); 5 are 0.x's own (F13 to F15). Tried again in Chrome afterwards |
 
 ## 3. Decisions
 
@@ -75,6 +78,9 @@ What the baseline showed about the old app. A fix is listed as an expected diffe
 | F10 | The same failure as F8 for a watermark in a standard font | Fixed in phase 3, with a test |
 | F11 | In a new file, and in the picture of a redacted page, an answered field lost its box | Fixed in phase 3, with a test |
 | F12 | Smaller ones: a radio button chosen beforehand was not recognised; restyling a text used the toolbar's family; inserting a protected or damaged file failed without a word; no warning before unsaved work is lost; a box resized past its opposite edge slid away | Fixed in phase 3, with tests |
+| F13 | A picture or a signature came out on its side and squashed on a page that is turned, by the file or in the editor | Fixed in phase 3, with a test. It turns with its page now, on the screen as well |
+| F14 | A changed line could be missing from the download without a word: its page had been turned, or was still being read | Fixed in phase 3, with a test. A download reads what it needs first |
+| F15 | After a turn was undone, the text of the page stayed where it had been. "Redact all" then covered the wrong place | Fixed in phase 3, with a test. "Redact all" also waits now until every page is read |
 
 ### For phase 9
 

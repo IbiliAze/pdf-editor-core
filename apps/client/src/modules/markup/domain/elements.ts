@@ -1,5 +1,5 @@
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import type { ElementBase, FontSpec, Point } from '../../document/domain';
+import type { ElementBase, FontSpec, Point, Rotation } from '../../document/domain';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 /** A user-added text box. */
@@ -72,6 +72,8 @@ export interface ImageElement extends ElementBase {
   assetId: string;
   kind: 'image' | 'signature';
   opacity?: number;
+  /** How far its page was turned since it was placed, in degrees clockwise. It turned along. */
+  turn?: Rotation;
 }
 
 /** A sticky note: a real PDF text annotation in the exported file. */

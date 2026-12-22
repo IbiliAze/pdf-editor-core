@@ -7,7 +7,7 @@ import { redactRect } from '../../redaction';
 import { addElements, editor } from '../../workspace';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
 import { findInLines } from '../application/find';
-import { useSearch } from '../application/searchStore';
+import { showMatches, useSearch } from '../application/searchStore';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import type { Match } from '../domain/match';
 ////////////////////////////////////////////////////////////////////////////////////////??
@@ -49,8 +49,8 @@ export default function SearchPanel() {
   }, [query, pages, pageText, caseSensitive, wholeWord]);
 
   // The layer over the pages shows them, and forgets them when the panel goes.
-  useEffect(() => useSearch.setState({ matches, index: 0 }), [matches]);
-  useEffect(() => () => useSearch.setState({ matches: [], index: 0 }), []);
+  useEffect(() => showMatches(matches, JSON.stringify([query, caseSensitive, wholeWord])), [matches]);
+  useEffect(() => () => showMatches([], ''), []);
 
   const go = useCallback(
     (delta: number) => {
@@ -123,7 +123,8 @@ export default function SearchPanel() {
           </button>
           <button
             className="btn"
-            disabled={!matches.length}
+            // Pages that are still to be read may have more of them, and none may be left behind.
+            disabled={!matches.length || scanning}
             title="Mark every match for removal"
             onClick={() => addElements(matches.map(m => redactRect(m.pageId, m.rect)))}
           >

@@ -12,11 +12,12 @@ export default function MatchLayer({ page }: PageLayerProps) {
   const panel = useEditor(s => s.panel);
   const matches = useSearch(s => s.matches);
   const index = useSearch(s => s.index);
+  const current = matches.at(index);
   const currentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     currentRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [index]);
+  }, [current?.lineId, current?.start]);
 
   if (panel !== 'search' || !matches.length) return null;
 

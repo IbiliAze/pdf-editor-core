@@ -51,6 +51,20 @@ describe('changing the style', () => {
     expect(openDocument.get().past).toHaveLength(1);
   });
 
+  it('gives a drawing another colour, shows the one it has, and leaves its size and its type alone', () => {
+    const place = { pageId: 'p1', x: 0, y: 0, w: 9, h: 9, color: '#dc2626' };
+    const drawings = ['shape', 'highlight', 'path', 'note'].map((type, i) => element({ ...place, id: i + 1, type, points: [] }));
+    editorWith([...drawings, element({ ...place, id: 9, type: 'image' })]);
+    editor.set({ selectedIds: [1, 2, 3, 4, 9] });
+    expect(shown().color).toBe('#dc2626');
+    applyStyle({ color: '#0000ff' });
+    expect(elements().map(el => (el as unknown as { color: string }).color)).toEqual(['#0000ff', '#0000ff', '#0000ff', '#0000ff', '#dc2626']);
+    const [before] = elements();
+    applyStyle({ size: 40 });
+    expect(elements()[0]).toBe(before);
+    expect(openDocument.get().past).toHaveLength(1);
+  });
+
   it('changes what is being typed and leaves the selection', () => {
     editor.set({ selectedIds: [1], session: { ...typing } });
     applyStyle({ italic: true });

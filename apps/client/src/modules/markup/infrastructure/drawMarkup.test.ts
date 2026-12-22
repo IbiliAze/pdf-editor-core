@@ -1,13 +1,15 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { createCanvas } from '@napi-rs/canvas';
 import { PDFDocument } from 'pdf-lib';
 ////////////////////////////////////////////////////////////////////////////////////??TEST
 import { blankPages, editorWith } from '../../../test/editor';
 import { drawnPage, installEngine, readBack } from '../../../test/engine';
 import { element, everything, PIXEL } from '../../../test/pdfs';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { openDocument, wrapLines, type EditorElement } from '../../document';
+import { openDocument, wrapLines, type EditorElement, type Rotation } from '../../document';
 import { exportStateOf } from '../../export/application/exportState';
 import { buildPdf } from '../../export/infrastructure/buildPdf';
+import { rotatePages } from '../../pages/application/pageActions';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 const ARIMO = { family: 'Arimo', bold: false, italic: false };
@@ -22,6 +24,43 @@ const exported = (...elements: EditorElement[]): Promise<Uint8Array> => {
 const drawn = async (...elements: EditorElement[]) => drawnPage(await exported(...elements));
 
 beforeEach(installEngine);
+
+describe('a picture in the file', () => {
+  /** Red and green above, blue and yellow below. */
+  const quarters = (): Uint8Array => {
+    const canvas = createCanvas(40, 20);
+    const ctx = canvas.getContext('2d');
+    for (const [i, color] of ['#ff0000', '#00ff00', '#0000ff', '#ffff00'].entries()) {
+      ctx.fillStyle = color;
+      ctx.fillRect((i % 2) * 20, Math.floor(i / 2) * 10, 20, 10);
+    }
+    return new Uint8Array(canvas.toBuffer('image/png'));
+  };
+  const picture = on({ type: 'image', assetId: 'a', kind: 'signature', w: 120, h: 60 });
+  /** The colours of its four quarters, read as text is: where it is on the page now. */
+  const seen = async (rotation: Rotation, turnedBy = 0): Promise<string[]> => {
+    editorWith([picture], [{ ...blankPages(1)[0], rotation }]);
+    openDocument.set({ assets: { a: { id: 'a', bytes: quarters(), mime: 'image/png', url: '', width: 40, height: 20 } as never } });
+    if (turnedBy) rotatePages(['p1'], turnedBy);
+    const [{ x, y, w, h }] = openDocument.get().elements as unknown as { x: number; y: number; w: number; h: number }[];
+    const { at } = await drawnPage(await buildPdf(exportStateOf()));
+    return [at(x + w / 4, y + h / 4), at(x + (w * 3) / 4, y + h / 4), at(x + w / 4, y + (h * 3) / 4), at(x + (w * 3) / 4, y + (h * 3) / 4)];
+  };
+  const [RED, GREEN, BLUE, YELLOW] = ['#ff0000', '#00ff00', '#0000ff', '#ffff00'];
+
+  it.each([0, 90, 180, 270] as const)('stands upright on a page that was turned by %i before', async rotation => {
+    expect(await seen(rotation)).toEqual([RED, GREEN, BLUE, YELLOW]);
+  });
+
+  it.each([
+    [90, [BLUE, RED, YELLOW, GREEN]],
+    [180, [YELLOW, BLUE, GREEN, RED]],
+    [-90, [GREEN, YELLOW, RED, BLUE]],
+  ])('turns with its page when that is turned by %i after', async (turnedBy, quartersNow) => {
+    expect(await seen(0, turnedBy)).toEqual(quartersNow);
+    expect(await seen(90, turnedBy)).toEqual(quartersNow);
+  });
+});
 
 describe('a text box in the file', () => {
   const SENTENCE = 'This sentence is a good deal longer than the box it stands in, so it has to be broken into lines.';

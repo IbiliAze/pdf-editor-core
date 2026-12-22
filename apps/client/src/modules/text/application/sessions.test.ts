@@ -250,8 +250,7 @@ describe('the text of a document', () => {
     const [page] = openDocument.get().pages;
     const { pdfjs } = Object.values(openDocument.get().sources)[0];
     const reading = vi.spyOn(await pdfjs.getPage(1), 'getTextContent');
-    openDocument.get().invalidatePageText([page.id]);
-    openDocument.set({ pages: [{ ...page, rotation: 90, width: page.height, height: page.width }] });
+    openDocument.get().commit(s => ({ ...s, pages: [{ ...page, rotation: 90, width: page.height, height: page.width }] }));
     await openDocument.get().ensurePageText(page.id);
     expect(reading).not.toHaveBeenCalled();
     expect(line('Quarterly').angle).toBe(90);

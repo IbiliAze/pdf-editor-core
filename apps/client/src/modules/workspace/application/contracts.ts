@@ -59,11 +59,11 @@ export interface ElementKind<E extends EditorElement = EditorElement> {
   bounds?: (el: E, lookup: TextLookup) => Rect | null;
   move?: (el: E, dx: number, dy: number) => E;
   resize?: (el: E, rect: Rect) => E;
-  /** Its new coordinates when the page is turned. */
-  rotatePage?: (el: E, turn: (p: Point) => Point) => E;
+  /** Its new coordinates when the page is turned, by so many degrees clockwise. */
+  rotatePage?: (el: E, turn: (p: Point) => Point, degrees: number) => E;
   /** A double click on it. */
   open?: (el: E) => void;
-  /** The type it is set in, for the style controls, and it again with some of that changed. */
+  /** The type and the colour it is set in, for the style controls, and it again with some of that changed. */
   style?: (el: E, text: PageText | undefined) => Partial<TextStyle>;
   restyle?: (el: E, patch: Partial<TextStyle>, shown: TextStyle) => E;
   /** Tied to the page's own text, so it cannot be dragged. */

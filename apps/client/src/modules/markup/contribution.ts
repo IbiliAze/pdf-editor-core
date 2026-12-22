@@ -1,7 +1,7 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
 import { createElement } from 'react';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { measureText, normRect, wrapLines, type EditorElement, type FontSpec, type Point } from '../document';
+import { addRotation, measureText, normRect, wrapLines, type EditorElement, type FontSpec, type Point } from '../document';
 import { boxGeometry, type Contribution, type ElementKind, type SessionKind, type ToolDef } from '../workspace';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
 import { openTextBox, finishTextBox } from './application/textBoxes';
@@ -36,6 +36,12 @@ import { HighlightView, ImageView, PathView, ShapeView, TextElementView, Whiteou
 const moved = <E extends EditorElement & Point>(el: E, dx: number, dy: number): E => ({ ...el, x: el.x + dx, y: el.y + dy });
 /** Something with a corner and no extent of its own is turned by that corner. */
 const turned = <E extends EditorElement & Point>(el: E, turn: (p: Point) => Point): E => ({ ...el, ...turn({ x: el.x, y: el.y }) });
+
+/** What has a colour and no type takes the colour alone from the style controls. */
+const coloured = <E extends EditorElement & { color: string }>(): Required<Pick<ElementKind<E>, 'style' | 'restyle'>> => ({
+  style: ({ color }) => ({ color }),
+  restyle: (el, { color = el.color }) => (color === el.color ? el : { ...el, color }),
+});
 
 const NARROWEST_TEXT = 24;
 
@@ -72,6 +78,7 @@ const highlightKind: ElementKind<HighlightElement> = {
   render: (el, ctx) => createElement(HighlightView, { el, ctx }),
   draw: drawHighlight,
   ...boxGeometry<HighlightElement>(),
+  ...coloured<HighlightElement>(),
 };
 
 const pathKind: ElementKind<PathElement> = {
@@ -88,6 +95,7 @@ const pathKind: ElementKind<PathElement> = {
   },
   move: (el, dx, dy) => ({ ...el, points: el.points.map(p => ({ x: p.x + dx, y: p.y + dy })) }),
   rotatePage: (el, turn) => ({ ...el, points: el.points.map(turn) }),
+  ...coloured<PathElement>(),
 };
 
 const shapeKind: ElementKind<ShapeElement> = {
@@ -104,14 +112,17 @@ const shapeKind: ElementKind<ShapeElement> = {
     const to = turn({ x: el.x + el.w, y: el.y + el.h });
     return { ...el, ...from, w: to.x - from.x, h: to.y - from.y };
   },
+  ...coloured<ShapeElement>(),
 };
 
+const imageBox = boxGeometry<ImageElement>();
 const imageKind: ElementKind<ImageElement> = {
   type: 'image',
   layer: 22,
   render: (el, ctx) => createElement(ImageView, { el, ctx }),
   draw: drawImage,
-  ...boxGeometry<ImageElement>(),
+  ...imageBox,
+  rotatePage: (el, turn, degrees) => ({ ...imageBox.rotatePage(el, turn), turn: addRotation(el.turn ?? 0, degrees) }),
 };
 
 const noteKind: ElementKind<NoteElement> = {
@@ -123,6 +134,7 @@ const noteKind: ElementKind<NoteElement> = {
   bounds: ({ x, y }) => ({ x, y, w: NOTE_SIZE, h: NOTE_SIZE }),
   move: moved,
   rotatePage: turned,
+  ...coloured<NoteElement>(),
 };
 
 const linkKind: ElementKind<LinkElement> = {

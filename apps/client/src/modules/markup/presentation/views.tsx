@@ -1,3 +1,5 @@
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import type { CSSProperties } from 'react';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
 import { cssFontFor, normRect, useDocument } from '../../document';
 import { useEditor, type RenderCtx } from '../../workspace';
@@ -199,6 +201,13 @@ function ArrowHead({ el, zoom, ox, oy }: { el: ShapeElement; zoom: number; ox: n
   );
 }
 
+/** Lays a picture that was turned with its page on its side in its box. */
+const turnedStyle = ({ w, h, turn }: ImageElement, zoom: number): CSSProperties | undefined => {
+  if (!turn) return undefined;
+  const [width, height] = turn % 180 ? [h, w] : [w, h];
+  return { position: 'absolute', left: '50%', top: '50%', width: width * zoom, height: height * zoom, transform: `translate(-50%, -50%) rotate(${turn}deg)` };
+};
+
 export function ImageView({ el, ctx }: { el: ImageElement; ctx: RenderCtx }) {
   const asset = useDocument(s => s.assets[el.assetId]);
   return (
@@ -213,7 +222,7 @@ export function ImageView({ el, ctx }: { el: ImageElement; ctx: RenderCtx }) {
       }}
       onPointerDown={e => ctx.on.pointerDown(e, el)}
     >
-      {asset && <img src={asset.url} alt="" draggable={false} />}
+      {asset && <img src={asset.url} alt="" draggable={false} style={turnedStyle(el, ctx.zoom)} />}
     </div>
   );
 }

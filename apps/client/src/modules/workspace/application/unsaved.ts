@@ -4,9 +4,9 @@ import { isSameSnapshot, openDocument, type Snapshot } from '../../document';
 
 let saved: Snapshot | null = null;
 
-/** What is open now is in a file: it has just been opened, or downloaded whole. */
-export const markSaved = (): void => {
-  saved = openDocument.get().snapshot();
+/** The document as it is now, or as it was when it was written, is in a file: it was opened from one, or downloaded whole. */
+export const markSaved = (inFile: Snapshot = openDocument.get().snapshot()): void => {
+  saved = inFile;
 };
 
 /** Whether closing the tab would lose work. */

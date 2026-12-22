@@ -205,11 +205,12 @@ describe('what was added', () => {
       let [w, h] = [400, 300];
       for (let i = 0; i < 4; i += 1) {
         const [pw, ph] = [w, h];
-        turned = kind(el).rotatePage!(turned, p => rotatePointForPage(p, 90, pw, ph));
+        turned = kind(el).rotatePage!(turned, p => rotatePointForPage(p, 90, pw, ph), 90);
         [w, h] = [h, w];
         if (i === 0) expect(turned, el.type).not.toEqual(el);
       }
-      expect(turned, el.type).toEqual(el);
+      // A picture remembers how far it was turned, and that is not at all.
+      expect(turned, el.type).toEqual(el.type === 'image' ? { ...el, turn: 0 } : el);
     }
   });
 

@@ -1,5 +1,5 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
 import { openDocument, type FormField, type FormValue, type Page } from '../../document';
@@ -34,7 +34,7 @@ const field = (over: Partial<FormField> = {}): FormField => ({
 const layer = <FormLayer page={page} index={0} elements={[]} canvasRef={createRef<HTMLCanvasElement>()} />;
 
 const mount = (fields: FormField[], formValues: Record<string, FormValue> = {}) => {
-  openDocument.set({ formFields: { p1: fields }, formValues });
+  openDocument.set({ formFields: { p1: fields }, formValues, pageText: { p1: { lines: [], blocks: [] } } });
   editor.set({ zoom: 1 });
   useFormView.setState({ show: true });
   return render(layer);
@@ -46,6 +46,12 @@ describe('FormLayer', () => {
     // field reject every keystroke.
     mount([field({ maxLen: undefined })]);
     expect(screen.getByTitle('applicant.name')).not.toHaveAttribute('maxlength');
+  });
+
+  it('shows no fields on a page that was turned until it is read again, because they would be out of place', () => {
+    mount([field()]);
+    act(() => openDocument.set({ pageText: {} }));
+    expect(screen.queryByTitle('applicant.name')).toBeNull();
   });
 
   it('passes a real length limit through', () => {

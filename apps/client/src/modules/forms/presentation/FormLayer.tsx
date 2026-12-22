@@ -10,12 +10,14 @@ import { currentValue, isChosen, MULTILINE_SIZE } from '../domain/fields';
 /** Inputs overlaid on the page's fillable fields. */
 export default function FormLayer({ page }: PageLayerProps) {
   const fields = useDocument(s => s.formFields[page.id]);
+  // They are out of place on a page that was turned, until it is read again.
+  const isRead = useDocument(s => Boolean(s.pageText[page.id]));
   const values = useDocument(s => s.formValues);
   const setFormValue = useDocument(s => s.setFormValue);
   const zoom = useEditor(s => s.zoom);
   const show = useFormView(s => s.show);
 
-  if (!show || !fields?.length) return null;
+  if (!show || !isRead || !fields?.length) return null;
 
   return (
     <>

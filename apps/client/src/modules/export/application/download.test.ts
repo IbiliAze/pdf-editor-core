@@ -2,7 +2,7 @@
 import { blankPages, editorWith } from '../../../test/editor';
 import { element } from '../../../test/pdfs';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { openDocument } from '../../document';
+import { openDocument, type EditorElement } from '../../document';
 import { addElement, editor, installContexts, type Contribution, type ExportOptions } from '../../workspace';
 import { hasUnsavedWork } from '../../workspace/application/unsaved';
 import { runCommand } from '../../workspace';
@@ -24,6 +24,7 @@ const WRITER: Contribution = {
     { id: 'txt', label: 'Text', extension: 'txt', mime: 'text/plain', order: 2, write: async () => new Uint8Array(3) },
   ],
   sessions: [{ kind: 'element', commit }],
+  elements: [{ type: 'edit', pageText: true, render: () => null, draw: async () => undefined }],
 };
 const box = element({ id: 1, type: 'whiteout', pageId: 'p1', x: 0, y: 0, w: 9, h: 9 });
 const saved = () => vi.mocked(saveFile).mock.calls.map(([, name, mime]) => [name, mime]);
@@ -62,6 +63,47 @@ describe('a download', () => {
   it('reads the pages first that never came into view, when a new file is written from them', async () => {
     await download([{}]);
     expect(Object.keys(openDocument.get().pageText)).toEqual(['p1', 'p2']);
+  });
+
+  describe('that keeps the original file', () => {
+    const asOneFile = (elements: EditorElement[] = []) => {
+      editorWith(
+        elements,
+        blankPages(3).map((page, pageIndex) => ({ ...page, source: { kind: 'pdf', docId: 'd', pageIndex } })),
+      );
+      installContexts([WRITER]);
+      openDocument.set({ sources: { d: { pageCount: 3, pdfjs: { getPage: () => Promise.reject(new Error('not needed')) } } as never } });
+    };
+    const read = () => Object.keys(openDocument.get().pageText);
+
+    it('reads the pages whose text was changed, because that is written over the line it stood in', async () => {
+      asOneFile([element({ id: 1, type: 'edit', pageId: 'p2', lineId: 'p2:1', text: 'New' })]);
+      await download([{}]);
+      expect(read()).toEqual(['p2']);
+    });
+
+    it('reads all of them when a form was filled in, because a radio button is known by its place among the others', async () => {
+      asOneFile();
+      openDocument.get().setFormValue('tier', 'b');
+      await download([{}]);
+      expect(read()).toEqual(['p1', 'p2', 'p3']);
+    });
+
+    it('reads none when nothing needs it', async () => {
+      asOneFile([box]);
+      await download([{}]);
+      expect(read()).toEqual([]);
+    });
+  });
+
+  it('does not count as saved what was added while the file was being written', async () => {
+    addElement(box);
+    write.mockImplementationOnce(async () => {
+      addElement({ ...box, id: 2 });
+      return new Uint8Array(7);
+    });
+    await download([{}]);
+    expect(hasUnsavedWork()).toBe(true);
   });
 
   it('counts as saved when it is all of the document, and not when it is a part', async () => {
