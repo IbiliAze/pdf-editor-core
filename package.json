@@ -12,6 +12,7 @@
     "db:migrate": "pnpm --filter @pdf-editor/api db:migrate",
     "leads": "pnpm --filter @pdf-editor/api leads",
     "accounts:import": "pnpm --filter @pdf-editor/api accounts:import",
+    "accounts:since": "pnpm --filter @pdf-editor/api accounts:since",
     "api:dev": "pnpm --filter @pdf-editor/api dev",
     "api:build": "pnpm --filter @pdf-editor/api build",
     "client:dev": "pnpm --filter @pdf-editor/client dev",

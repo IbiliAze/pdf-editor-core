@@ -4,7 +4,8 @@
 //
 //   node scripts/parity/compare-json.mjs <baseline.json> <candidate.json> [--expect FILE]
 //
-// --expect names a JSON file of places, each with why it is meant to differ; a place also covers what is under it.
+// --expect names a JSON file of places, each with why it is meant to differ; a place also covers what is under it, and *
+// in it stands for any one name.
 // One that does not differ is reported, so that the list cannot go stale. Exits 1 when anything else differs.
 
 import { readFileSync } from 'node:fs';
@@ -31,10 +32,14 @@ const walk = (a, b, place) => {
 };
 walk(JSON.parse(readFileSync(fileA, 'utf8')), JSON.parse(readFileSync(fileB, 'utf8')), '');
 
+const covers = (key, place) => {
+  const [want, have] = [key.split(' › '), place.split(' › ')];
+  return want.every((name, i) => have[i] !== undefined && (name === '*' || name === have[i]));
+};
 const used = new Set();
 let bad = 0;
 for (const [place, a, b] of found) {
-  const reason = Object.keys(expected).find((key) => place === key || place.startsWith(`${key} › `));
+  const reason = Object.keys(expected).find((key) => covers(key, place));
   if (reason) used.add(reason);
   else bad += 1;
   console.log(`${reason ? 'EXPECTED' : 'DIFFERS '} ${place}${reason ? `: ${expected[reason]}` : `\n         was: ${JSON.stringify(a)?.slice(0, 300)}\n         now: ${JSON.stringify(b)?.slice(0, 300)}`}`);

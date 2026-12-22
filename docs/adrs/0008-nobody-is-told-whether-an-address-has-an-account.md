@@ -14,10 +14,10 @@ Closing sign-up alone would not be enough. After signing up with an address and 
 ## Decision
 
 - **Sign-up answers `{ ok: true }` to everybody**, after the same work, and sets no cookie. A new address is sent a link that confirms it and signs its owner in. A known one is sent an email that says so, with a link to choose a new password.
-- **An account that is not confirmed cannot sign in.** It is refused as a wrong password is, in the same words, which tell everybody to open the emailed link if they have just signed up. If the password was right, the link is sent again.
+- **An account that is not confirmed cannot sign in.** It is refused as a wrong password is, in the same words, which tell everybody to open the emailed link if they have just signed up. If the password was right, the link is sent again. It is counted as a wrong password too, or the eleventh try would tell the two apart.
 - **Signing in takes the same time** whether or not there is an account: a password is always compared.
 - **Asking for a link again, and forgetting a password, answer `{ ok: true }` to everybody.** No answer waits for an email to be sent.
-- The same email is not sent to an account again within two minutes, whoever asks.
+- The same email is not sent to an account again within two minutes, whoever asks. The one that a sign-up sends to a known address is not sent while a link to choose a new password is open, so that nobody can end that link by typing somebody's address.
 
 Sessions from before 1.0.0 that belong to an unconfirmed account go on working. They were given by 0.x, and say nothing to a stranger.
 
@@ -38,5 +38,6 @@ Sessions from before 1.0.0 that belong to an unconfirmed account go on working. 
 
 ## How it shows up in the code
 
-- `apps/api/src/modules/identity/application/use-cases/`: `sign-up.ts`, `sign-in.ts`, `resend-verification.ts`, `forgot-password.ts`.
+- `apps/api/src/modules/identity/application/use-cases/`: `sign-up.use-case.ts`, `sign-in.use-case.ts`, `resend-verification.use-case.ts`, `forgot-password.use-case.ts`.
+- `apps/api/test/accounts.e2e.test.ts`, "nobody is told whether an address has an account".
 - The DAST suite compares the answers, the cookies and the times.

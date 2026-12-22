@@ -10,6 +10,7 @@ Every document is on this page, and each links back here on its second line. `pn
 |---|---|
 | know what Eight Mile PDF is | [README.md](../README.md) |
 | change it | [AGENTS.md](../AGENTS.md) |
+| find your way in it | [ARCHITECTURE.md](../ARCHITECTURE.md) |
 | know why something is as it is | [adrs/](adrs/README.md) |
 | know what is being built now | [the plan's status](plans/PLAN-megalife-structure-STATUS.md) |
 
@@ -19,6 +20,7 @@ Every document is on this page, and each links back here on its second line. `pn
 |---|---|
 | [README.md](../README.md) | What Eight Mile PDF is and how to run it. Still about 0.2. |
 | [AGENTS.md](../AGENTS.md) | For an assistant or a person about to change the code: the rules, the commands, the definition of done. |
+| [ARCHITECTURE.md](../ARCHITECTURE.md) | The map: the parts, the contexts and what may depend on what, how a request goes through. |
 | [CLAUDE.md](../CLAUDE.md) | Notes for Claude Code, and the traps of working with PDFs. |
 
 ## Records
@@ -36,6 +38,7 @@ One page for each decision: what, why, what it costs, and where it is in the cod
 | [adrs/0007](adrs/0007-the-api-keeps-the-paths-shapes-and-reasons-of-0x.md) | The API keeps the paths, shapes and reasons of 0.x. |
 | [adrs/0008](adrs/0008-nobody-is-told-whether-an-address-has-an-account.md) | Nobody is told whether an address has an account. |
 | [adrs/0009](adrs/0009-every-design-value-is-written-once-and-marks-on-a-page-have-no-dark-scheme.md) | Every design value is written once, and marks on a page have no dark scheme. |
+| [adrs/0010](adrs/0010-accounts-are-copied-from-mysql-once-with-their-sessions.md) | Accounts are copied from MySQL once, with their sessions. |
 
 ## Runbooks
 

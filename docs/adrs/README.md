@@ -16,3 +16,4 @@ The numbers are not used again: comments in the code point at them. A new one is
 | [0007](0007-the-api-keeps-the-paths-shapes-and-reasons-of-0x.md) | The API keeps the paths, shapes and reasons of 0.x | Accepted |
 | [0008](0008-nobody-is-told-whether-an-address-has-an-account.md) | Nobody is told whether an address has an account | Accepted |
 | [0009](0009-every-design-value-is-written-once-and-marks-on-a-page-have-no-dark-scheme.md) | Every design value is written once, and marks on a page have no dark scheme | Accepted |
+| [0010](0010-accounts-are-copied-from-mysql-once-with-their-sessions.md) | Accounts are copied from MySQL once, with their sessions | Accepted |

@@ -20,8 +20,8 @@ The API is small: accounts, and a list of downloads. In 0.x its routes call SQL 
 | `leads` | `lead_profiles` | the news preference, where a sign-up came from, the CSV of people who said yes |
 | `platform` | nothing | health |
 
-- A context reads and writes its own tables and no other's. It reaches another through a port in `apps/api/src/shared/ports`.
-- `domain` imports nothing but itself and `@pdf-editor/contracts`. A use case is one class with one `execute`.
+- A context reads and writes its own tables and no other's. It reaches another through a port: one of the kernel's, in `apps/api/src/shared/ports`, or one that the owner offers and that only reads.
+- `domain` imports nothing but itself, the kernel's errors, and the two packages, which hold plain values. A use case is one class with one `execute`.
 - An account is deleted by one eraser for each context, and `identity` removes the row last.
 - Every constructor parameter is `@Inject(TOKEN)`. Only the exception filter gives an HTTP status.
 

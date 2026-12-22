@@ -1,0 +1,15 @@
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { Global, Module } from '@nestjs/common';
+//////////////////////////////////////////////////////////////////////////////////??CONFIG
+import { buildAppConfig, type AppConfig } from './app-config';
+//////////////////////////////////////////////////////////////////////////////////??TOKENS
+import { APP_CONFIG } from '../shared/tokens';
+////////////////////////////////////////////////////////////////////////////////////////??
+
+/** `AppConfig` is a value, injected where it is needed. Nothing below this module reads `process.env`. */
+@Global()
+@Module({
+  providers: [{ provide: APP_CONFIG, useFactory: (): AppConfig => buildAppConfig(process.env) }],
+  exports: [APP_CONFIG],
+})
+export class ConfigModule {}
