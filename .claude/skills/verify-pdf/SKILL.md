@@ -4,6 +4,7 @@ description: End-to-end check of Eight Mile PDF in real Chrome. Use after changi
 ---
 
 # Verify a change end to end
+Hub: [docs/README.md](../../../docs/README.md)
 
 Unit tests prove the maths. This proves the file: a real browser edits a real
 PDF, the download passes through the account gate, and the result is read back

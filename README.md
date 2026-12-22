@@ -1,8 +1,9 @@
+# Eight Mile PDF
+Hub: [docs/README.md](docs/README.md)
+
 <p align="center">
   <img src="public/eight-mile-pdf-logo.png" alt="Eight Mile PDF logo" width="112" />
 </p>
-
-# Eight Mile PDF
 
 A PDF editor that runs in the browser. Your file is opened, edited and written
 locally — it is never uploaded. Downloading requires a confirmed account. The

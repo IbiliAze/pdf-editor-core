@@ -1,0 +1,20 @@
+/**
+ * Every link to the parent site, tagged with where it stood, so each placement shows up as its own campaign in
+ * eightmile.co.uk's own figures. That is the whole of the measurement: no tracking script is added anywhere.
+ */
+export const EIGHTMILE_HOME = 'https://eightmile.co.uk';
+export const EIGHTMILE_SAAS = 'https://eightmile.co.uk/saas';
+
+/** Where a link stands in the editor or on the site. */
+export const PLACEMENTS = ['brand', 'header', 'empty-state', 'help', 'post-download', 'account', 'footer'] as const;
+export type Placement = (typeof PLACEMENTS)[number];
+
+/** Which email a link stands in. */
+export const EMAIL_CAMPAIGNS = ['verify', 'reset', 'already-registered', 'welcome', 'deleted'] as const;
+export type EmailCampaign = (typeof EMAIL_CAMPAIGNS)[number];
+
+const tagged = (base: string, medium: 'app' | 'email', campaign: string): string => `${base}?utm_source=pdf-editor&utm_medium=${medium}&utm_campaign=${campaign}`;
+
+export const eightmileUrl = (placement: Placement, base: typeof EIGHTMILE_HOME | typeof EIGHTMILE_SAAS = EIGHTMILE_SAAS): string => tagged(base, 'app', placement);
+
+export const eightmileEmailUrl = (campaign: EmailCampaign): string => tagged(EIGHTMILE_SAAS, 'email', campaign);

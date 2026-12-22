@@ -1,0 +1,32 @@
+# The local database: `pdf_editor` for development and `pdf_editor_test` for the integration and e2e suites, which
+# truncate it. Port 5438, because the ports beside it belong to sibling projects on this machine. Bound to localhost
+# only.
+#
+# Postgres 17, the major version production runs and CI tests on. A data directory of one major version cannot be opened
+# by another, so the volume is named for the version.
+#
+# The project's name is fixed, so the data stays in one volume whatever this folder is called.
+name: pdf-editor
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: pdf-editor-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pdf_editor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pdf_editor}
+      POSTGRES_DB: ${POSTGRES_DB:-pdf_editor}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5438}:5432'
+    volumes:
+      - pdf-editor-pgdata-17:/var/lib/postgresql/data
+      - ./deploy/dev/create-test-database.sql:/docker-entrypoint-initdb.d/create-test-database.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-pdf_editor} -d ${POSTGRES_DB:-pdf_editor}']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pdf-editor-pgdata-17:

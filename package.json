@@ -1,42 +1,34 @@
 {
   "name": "pdf-editor",
+  "version": "1.0.0",
   "private": true,
-  "version": "0.2.2",
-  "type": "module",
+  "description": "Eight Mile PDF: a PDF editor that runs in the browser, its public site, and the small account API behind its downloads.",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "preview": "vite preview"
+    "packages:build": "pnpm --filter \"./packages/*\" build",
+    "contracts:openapi": "pnpm --filter @pdf-editor/contracts openapi",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
+    "db:down": "docker compose -f docker-compose.dev.yml down",
+    "db:generate": "pnpm --filter @pdf-editor/api db:generate",
+    "db:migrate": "pnpm --filter @pdf-editor/api db:migrate",
+    "leads": "pnpm --filter @pdf-editor/api leads",
+    "accounts:import": "pnpm --filter @pdf-editor/api accounts:import",
+    "api:dev": "pnpm --filter @pdf-editor/api dev",
+    "api:build": "pnpm --filter @pdf-editor/api build",
+    "client:dev": "pnpm --filter @pdf-editor/client dev",
+    "client:build": "pnpm --filter @pdf-editor/client build",
+    "client:test": "pnpm --filter @pdf-editor/client typecheck && pnpm --filter @pdf-editor/client test:cov",
+    "site:dev": "pnpm --filter @pdf-editor/site dev",
+    "site:build": "pnpm --filter @pdf-editor/site build",
+    "site:test": "pnpm --filter @pdf-editor/site typecheck && pnpm --filter @pdf-editor/site test:cov",
+    "typecheck": "pnpm packages:build && pnpm --filter \"./packages/*\" --filter \"./apps/*\" typecheck",
+    "test": "pnpm --filter \"./packages/*\" test && pnpm --filter @pdf-editor/api test",
+    "test:cov": "pnpm --filter \"./packages/*\" test:cov && pnpm --filter @pdf-editor/api test:cov",
+    "security:sast": "sh scripts/sast.sh",
+    "docs:check": "node scripts/check-docs.mjs"
   },
-  "dependencies": {
-    "@cantoo/pdf-lib": "^2.11.0",
-    "@pdf-lib/fontkit": "^1.1.1",
-    "html-entities": "^2.6.0",
-    "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^4.7.76",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "zustand": "^5.0.15"
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=26.12.1"
   },
-  "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.3",
-    "@types/node": "^26",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.3",
-    "eslint": "^9.39.5",
-    "eslint-plugin-react-hooks": "^5.2.0",
-    "globals": "^16.5.0",
-    "jsdom": "^26.1.0",
-    "typescript": "~5.5.4",
-    "typescript-eslint": "^8.70.0",
-    "vite": "^5.4.10",
-    "vitest": "^3.2.7"
-  }
+  "packageManager": "pnpm@11.24.0"
 }

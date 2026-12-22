@@ -1,11 +1,34 @@
-node_modules
-dist
+node_modules/
+dist/
+build/
+.next/
+out/
+reports/
+tmp/
+next-env.d.ts
+
+# CI: the pnpm store the jobs cache.
+.ci/
+
+.env
+.env.local
+.env.*.local
+!.env.example
+configs/.env
+
+*.log
+npm-debug.log*
 .DS_Store
-server/dist
-server/*.db
-server/*.db-wal
-server/*.db-shm
+.idea/
+.vscode/*
+!.vscode/extensions.json
+coverage/
+*.tsbuildinfo
 *.local
+
+# The worktree tools of coding assistants, and their own settings.
+.claude/worktrees/
+.claude/settings.local.json
 
 # Baseline recordings and other local data for the restructure (docs/plans/PLAN-megalife-structure.md)
 .data/

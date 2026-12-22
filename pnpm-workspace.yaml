@@ -1,0 +1,23 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Which dependencies may run install scripts. esbuild (under tsx, vitest and
+# drizzle-kit) fetches its platform binary; @nestjs/core's script is harmless.
+# sharp, @swc/core and @parcel/watcher resolve prebuilt platform packages, so
+# their scripts would only compile a fallback nobody here wants.
+allowBuilds:
+  '@nestjs/core': true
+  '@parcel/watcher': false
+  '@swc/core': false
+  esbuild: true
+  sharp: false
+  unrs-resolver: false
+strictDepBuilds: false
+
+overrides:
+  # @fastify/cookie and @nestjs/platform-fastify can resolve different fastify
+  # patches, which makes their FastifyInstance types structurally incompatible.
+  # One version for the whole workspace, the one @nestjs/platform-fastify pins
+  # (the same override as megalife-core).
+  fastify: 5.12.5
