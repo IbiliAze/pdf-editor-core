@@ -1,5 +1,5 @@
 ////////////////////////////////////////////////////////////////////////////////////??TEST
-import { workOf } from '../../../test/work';
+import { fairWork, workOf } from '../../../test/work';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import { passesLuhn } from './cards';
 import { passesMod97 } from './identifiers';
@@ -520,8 +520,9 @@ describe('a very long line', () => {
     ['of hyphens', '-'],
     ['of rows', `1${BREAK}`],
   ])('%s is searched in a moment', (_name, piece) => {
-    const line = piece.repeat(Math.ceil(LENGTH / piece.length));
-    // The slowest takes a third of a second on a laptop. An expression that tries every beginning with every end takes minutes.
-    expect(workOf(() => kindsIn(line))).toBeLessThan(2000);
+    const search = (length: number): unknown => kindsIn(piece.repeat(Math.ceil(length / piece.length)));
+    // An expression that tries every beginning with every end takes minutes.
+    const fair = fairWork(search, LENGTH);
+    expect(workOf(() => search(LENGTH))).toBeLessThan(fair);
   });
 });

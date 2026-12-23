@@ -1,5 +1,5 @@
 ////////////////////////////////////////////////////////////////////////////////////??TEST
-import { workOf } from '../../../test/work';
+import { fairWork, workOf } from '../../../test/work';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import { ownWords, wordsOf } from './ownWords';
 import { BREAK, GAP, SEAM } from './strips';
@@ -43,10 +43,11 @@ describe('words of one’s own', () => {
   });
 
   it('are looked for in a very long line in a moment', () => {
-    const work = workOf(() => {
-      expect(ownWords('a'.repeat(100_000), [`${'a'.repeat(100)}b`])).toEqual([]);
-      expect(ownWords(BREAK.repeat(100_000), ['a b'])).toEqual([]);
-    });
-    expect(work).toBeLessThan(2000);
+    const search = (length: number): void => {
+      expect(ownWords('a'.repeat(length), [`${'a'.repeat(100)}b`])).toEqual([]);
+      expect(ownWords(BREAK.repeat(length), ['a b'])).toEqual([]);
+    };
+    const fair = fairWork(search, 100_000);
+    expect(workOf(() => search(100_000))).toBeLessThan(fair);
   });
 });
