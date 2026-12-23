@@ -1,0 +1,17 @@
+{
+  "pages › / › canonical": "The same address: Next writes an origin without its final slash, and the two are one address (RFC 3986, 6.2.3)",
+  "pages › / › metas › og:url": "As above",
+  "pages › * › metas › theme-color": "The browser's bar has the colour of the page's ground, which the header floats on, and follows the theme. The legal pages have it as well",
+  "pages › * › links": "Every page has the same header and footer now: the tasks, the editor, the legal pages, what is new and the link to report a problem. No link has gone but #top",
+  "pages › * › words": "The header and the footer, as above, the drop zone, the date of the legal pages, and the sentences that name a button or say what is stored, below",
+  "pages › / › structured › 1 › mainEntity › 0 › acceptedAnswer › text": "Is my PDF uploaded: the address and the browser of a sign-in are not kept any more, and requests are counted by address for up to about two hours",
+  "pages › /edit-pdf-text › structured › 0 › mainEntity › 3 › acceptedAnswer › text": "As above",
+  "pages › /sign-pdf › structured › 0 › mainEntity › 3 › acceptedAnswer › text": "As above",
+  "pages › /merge-pdf › structured › 0 › mainEntity › 3 › acceptedAnswer › text": "As above",
+  "pages › /merge-pdf › structured › 0 › mainEntity › 2 › acceptedAnswer › text": "The editor's button is called Split, without the dots",
+  "pages › /privacy › headings": "One more: Limits on repeated attempts, for the counts that the new API keeps",
+  "files › /sitemap.xml › type": "Next's. Both types are XML",
+  "files › /sitemap.xml › text": "Next's white space, and /changelog is in it",
+  "files › /privacy.html": "A file's name leads to its page for good, so that a search engine has one address for it",
+  "files › /redact-pdf.html": "As above"
+}

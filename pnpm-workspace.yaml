@@ -5,13 +5,15 @@ packages:
 # Which dependencies may run install scripts. esbuild (under tsx, vitest and
 # drizzle-kit) fetches its platform binary; @nestjs/core's script is harmless.
 # sharp, @swc/core and @parcel/watcher resolve prebuilt platform packages, so
-# their scripts would only compile a fallback nobody here wants.
+# their scripts would only compile a fallback nobody here wants. tesseract.js's
+# asks for a donation.
 allowBuilds:
   '@nestjs/core': true
   '@parcel/watcher': false
   '@swc/core': false
   esbuild: true
   sharp: false
+  tesseract.js: false
   unrs-resolver: false
 strictDepBuilds: false
 

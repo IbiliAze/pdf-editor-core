@@ -6,24 +6,18 @@ description: End-to-end check of Eight Mile PDF in real Chrome. Use after changi
 # Verify a change end to end
 Hub: [docs/README.md](../../../docs/README.md)
 
-Unit tests prove the maths. This proves the file: a real browser edits a real
-PDF, the download passes through the account gate, and the result is read back
-by poppler, a PDF implementation that did not write it.
+Unit tests prove the maths. This proves the file: a real browser edits a real PDF, the download passes the account gate, and the result is read back by poppler, which did not write it.
 
-Work in the session scratchpad (`$SCRATCH` below), never in the repo. Nothing
-this produces is committed. Run the commands from the repo root unless a step
-says otherwise.
+Work in a scratch folder outside the repository (`$SCRATCH` below). Nothing this makes is committed. Run the commands from the repository's root, with `mise exec --` in front where your shell does not have mise's tools.
 
 ## 1. Tools
 
-- Google Chrome at `/Applications/Google Chrome.app`, or set `CHROME` to another
-  Chromium binary.
+- Google Chrome.
 - poppler: `pdfinfo`, `pdftotext`, `pdftoppm`, `pdffonts` (`brew install poppler`).
-- Playwright, installed once in the scratchpad. It drives the system Chrome, so
-  no browser download is needed:
+- `playwright-core`, installed once in a folder of its own. It drives the Chrome you have, so it downloads no browser:
 
   ```sh
-  (cd $SCRATCH && npm init -y >/dev/null && npm i playwright)
+  export DEPS=$SCRATCH/deps && mkdir -p $DEPS && (cd $DEPS && npm init -y >/dev/null && npm i playwright-core)
   ```
 
 ## 2. Fixtures
@@ -41,34 +35,20 @@ node .claude/skills/verify-pdf/scripts/fixtures.mjs $SCRATCH
 
 ## 3. Run the API and the editor
 
-Start both in the background against a throwaway database. First check the
-ports are free with `lsof -i :3000 -i :5199`: another project's dev server is
-often sitting on 3000. Never stop a process you did not start. Pick other ports
-instead. `APP_ORIGIN` must match the editor's URL exactly, or the API refuses
-writes with 403, and `API_PROXY_TARGET` points the editor's `/api` proxy at the
-API.
-
-The API needs MySQL. The scripts default to a local server on 3306 and the
-database `pdf_editor_verify`, which `reset-db.mjs` drops and recreates so each
-run starts empty. Override `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`
-and `DB_NAME` for a server with different credentials, and give both the
-scripts and the API the same values.
+Both run against a database of their own. First see that the ports are free: `lsof -i :5371 -i :5370`. Never stop a process that you did not start; take other ports. `APP_ORIGIN` has to be the editor's origin exactly, or the API refuses every write with 403.
 
 ```sh
-API_PORT=3000 APP_PORT=5199
-export DB_HOST=127.0.0.1 DB_PORT=3306 DB_USERNAME=root DB_PASSWORD=rootpass \
-  DB_NAME=pdf_editor_verify
-node .claude/skills/verify-pdf/scripts/reset-db.mjs
-(cd server && PORT=$API_PORT \
-  APP_ORIGIN=http://localhost:$APP_PORT SECURE_COOKIES=false MAIL_TRANSPORT=json \
-  npx tsx src/index.ts > $SCRATCH/api.log 2>&1) &
-API_PROXY_TARGET=http://localhost:$API_PORT \
-  npx vite --port $APP_PORT --strictPort > $SCRATCH/vite.log 2>&1 &
+pnpm packages:build && pnpm db:up
+export DATABASE_URL=postgres://pdf_editor:pdf_editor@localhost:5438/pdf_editor_verify
+docker compose -f docker-compose.dev.yml exec postgres createdb -U pdf_editor pdf_editor_verify   # once
+pnpm db:migrate
+PORT=5371 APP_ORIGIN=http://localhost:5370 SECURE_COOKIES=false MAIL_TRANSPORT=json pnpm api:dev > $SCRATCH/api.log 2>&1 & echo $! > $SCRATCH/api.pid
+PORT=5370 API_URL=http://localhost:5371 pnpm client:dev > $SCRATCH/client.log 2>&1 & echo $! > $SCRATCH/client.pid
 ```
 
-Carry on once `curl -s localhost:$API_PORT/api/health` returns `{"ok":true}`
-and `curl -s localhost:$APP_PORT` returns HTML. If either never does, read its
-log.
+Go on once `curl -s localhost:5370/api/health` answers `{"ok":true,…}`. If it does not, read the two logs.
+
+To begin again without accounts, `scripts/reset-db.mjs` drops that database and makes it anew. It takes no database whose name does not end in `_verify`.
 
 ## 4. A confirmed account
 
@@ -76,41 +56,27 @@ log.
 node .claude/skills/verify-pdf/scripts/seed-account.mjs > $SCRATCH/session.json
 ```
 
-This writes a confirmed user and a live session straight into the database and
-prints the session cookie, the email and the password. The API must have
-started once against that database so the schema exists. Signing in through the UI
-instead spends the login rate limit of 10 per 15 minutes, and a run of 429s
-looks exactly like a broken app.
+It writes a confirmed account and a live session into the database, and prints the cookie, the email and the password. Signing in through the page instead spends the limit of ten in fifteen minutes, and a run of 429s looks just like a broken app.
 
 ## 5. Drive the editor
 
-`scripts/drive-example.mjs` opens a PDF, rewrites its first line and downloads
-the result through the export dialog. Copy it into the scratchpad, extend it for
-the change under test, and run it from there so it finds Playwright:
+`scripts/drive-example.mjs` opens a PDF, rewrites its first line and downloads the result. Copy it, extend it for the change you are checking, and run the copy:
 
 ```sh
 cp .claude/skills/verify-pdf/scripts/drive-example.mjs $SCRATCH/drive.mjs
-(cd $SCRATCH && APP=http://localhost:$APP_PORT PDF=sample.pdf OUT=out.pdf node drive.mjs)
+(cd $SCRATCH && APP=http://localhost:5370/app PDF=sample.pdf OUT=out.pdf node drive.mjs)
 ```
 
-It exits non-zero on any page or console error and saves screenshots beside the
-output. Open them and look.
+It fails on an error of the page or in its console, and on a request to another host. It leaves pictures beside the output. Open them and look.
 
-Worth knowing when extending it:
+Worth knowing when you extend it:
 
-- Open a file with `setInputFiles('input[type=file]', ...)`. A page has rendered
-  once `.page-wrap canvas` exists. Text is editable once `.line-hit` elements
-  exist, which takes a moment longer.
-- Tool buttons are titled with their label, as in `getByTitle('Edit paragraph')`.
-  Paragraph targets are `.line-hit.block-hit`, and the open line editor is
-  `.line-editor`.
-- **Download PDF** only opens the export dialog. The file comes from the
-  dialog's **Download** button, so start `page.waitForEvent('download')` before
-  clicking it.
-- On macOS, select all is `Meta+A`, not `Control+A`, and `End` does not collapse
-  a selection.
-- Some labels appear on more than one button (`Open`, for one). Use
-  `exact: true` or scope the locator to a container.
+- Take controls by their role and name. On the page itself there are hooks: `[data-page]` is a page, `[data-line]` a line that can be edited, `[data-text-box]` a text box, `[data-handle]` a handle of what is selected, `[data-field]` a form field, `[data-insert-pdf]` the field for another PDF. In the panel `[data-bookmark]` is a bookmark.
+- A page is drawn once `[data-page] canvas` is there. Its text can be edited once there is a `[data-line]`, which takes a moment longer.
+- `scripts/parity/adapters.mjs` has a working gesture for every tool.
+- **Download PDF** opens the dialog. The file comes from the dialog's **Download**, so wait for the download before you press it.
+- On a Mac, select all is `Meta+A`.
+- Some names stand on more than one button. Use `exact: true`, or look inside a dialog or a panel.
 
 ## 6. Read the output back
 
@@ -135,8 +101,10 @@ pdftoppm -r 72 -png out.pdf page      # then look at page-1.png
 Treat any `Syntax Error` or `Invalid XRef` line from a poppler tool as a failure,
 even when it exits 0.
 
-## 7. Clean up
+## 7. All tools at once
 
-Stop the servers you started with `lsof -t -i :$API_PORT -i :$APP_PORT -sTCP:LISTEN | xargs kill`.
-Run `reset-db.mjs` again when you want a fresh account next time; it leaves
-the database there but empty.
+`scripts/parity/exports.mjs` puts 29 scenarios through the editor, a tool or a kind of file each, and `compare-exports.mjs` compares the text, the fonts, the structure and the picture of what comes out with a recording. Make one before your change and one after it. [The plan's status](../../../docs/plans/PLAN-megalife-structure-STATUS.md) says how they are run. What is different has to be what you meant to change.
+
+## 8. Clean up
+
+Stop the two servers that you started, by their ids: `kill $(cat $SCRATCH/api.pid $SCRATCH/client.pid)`. The database can stay.

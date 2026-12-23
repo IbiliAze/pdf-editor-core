@@ -2,14 +2,15 @@
 
 Every document is on this page, and each links back here on its second line. `pnpm docs:check` holds both, and that no link leads nowhere.
 
-**The repository is being rebuilt** in megalife-core's structure. [The plan's status](plans/PLAN-megalife-structure-STATUS.md) says what is done. Until it is finished, `src/`, `server/`, `public/` and the files beside them are the old app, and move out phase by phase.
+**The repository has been rebuilt** in megalife-core's structure, and 1.0.0 is not live yet. [The plan's status](plans/PLAN-megalife-structure-STATUS.md) says what is done and what is next.
 
 ## Where to start
 
 | You want to | Read |
 |---|---|
 | know what Eight Mile PDF is | [README.md](../README.md) |
-| change it | [AGENTS.md](../AGENTS.md) |
+| run it on your machine | [runbooks/local-development.md](runbooks/local-development.md) |
+| change it | [AGENTS.md](../AGENTS.md), then [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | find your way in it | [ARCHITECTURE.md](../ARCHITECTURE.md) |
 | know why something is as it is | [adrs/](adrs/README.md) |
 | know what is being built now | [the plan's status](plans/PLAN-megalife-structure-STATUS.md) |
@@ -18,10 +19,13 @@ Every document is on this page, and each links back here on its second line. `pn
 
 | Document | What it is |
 |---|---|
-| [README.md](../README.md) | What Eight Mile PDF is and how to run it. Still about 0.2. |
+| [README.md](../README.md) | What Eight Mile PDF is, what it does and does not do, and how to run it. |
 | [AGENTS.md](../AGENTS.md) | For an assistant or a person about to change the code: the rules, the commands, the definition of done. |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | How a change is made: the conventions, what must not be in a public repository, dependencies, releases. |
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | The map: the parts, the contexts and what may depend on what, how a request goes through. |
+| [SECURITY.md](../SECURITY.md) | How to report a weakness, what there is to lose, what protects it, and what is stored for how long. |
 | [CLAUDE.md](../CLAUDE.md) | Notes for Claude Code, and the traps of working with PDFs. |
+| [CHANGELOG.rst](../CHANGELOG.rst) | What changed in each release. |
 
 ## Records
 
@@ -39,10 +43,21 @@ One page for each decision: what, why, what it costs, and where it is in the cod
 | [adrs/0008](adrs/0008-nobody-is-told-whether-an-address-has-an-account.md) | Nobody is told whether an address has an account. |
 | [adrs/0009](adrs/0009-every-design-value-is-written-once-and-marks-on-a-page-have-no-dark-scheme.md) | Every design value is written once, and marks on a page have no dark scheme. |
 | [adrs/0010](adrs/0010-accounts-are-copied-from-mysql-once-with-their-sessions.md) | Accounts are copied from MySQL once, with their sessions. |
+| [adrs/0011](adrs/0011-documents-are-kept-in-the-browser-they-were-opened-in.md) | Documents are kept in the browser they were opened in. |
+| [adrs/0012](adrs/0012-every-kind-of-file-is-made-from-what-the-page-shows.md) | Every kind of file is made from what the page shows, and none from the original. |
+| [adrs/0013](adrs/0013-text-is-recognised-by-an-engine-that-we-serve-ourselves.md) | Text in a scan is recognised in the browser, by an engine that we serve ourselves. |
 
 ## Runbooks
 
 What to run and what you should see. [runbooks/README.md](runbooks/README.md) is the index, and [runbooks/_template.md](runbooks/_template.md) the start of a new one.
+
+| Runbook | Use it when |
+|---|---|
+| [local-development](runbooks/local-development.md) | You set the repository up, or it does not start. |
+| [staging](runbooks/staging.md) | You want to try the image as the server will run it, or run a suite against it. |
+| [release](runbooks/release.md) | A version should reach people, or a pipeline says that a CI variable is missing. |
+| [first-deploy](runbooks/first-deploy.md) | 1.0.0 takes over from 0.x, with its accounts. Once. |
+| [rollback](runbooks/rollback.md) | A release is live and cannot stay. |
 
 ## Skills
 

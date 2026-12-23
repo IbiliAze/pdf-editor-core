@@ -18,7 +18,7 @@ It is held in four places:
 - **The contract.** `zRecordDownload` has three fields and refuses any other. A test names them.
 - **The browser.** The content security policy lets the editor connect to its own origin only, so a library that calls home is refused.
 - **The tests.** The recorder of exports fails on a request to another host. The QA suite edits a PDF that holds a marker, and fails if any request carries it.
-- **What is served.** Fonts, the pdf.js worker and, later, the languages of text recognition come from our own host.
+- **What is served.** Fonts, the pdf.js worker, and the engine and languages of text recognition come from our own host.
 
 What a browser keeps for its owner (signatures, recent files) stays in that browser, and the page about cookies says so.
 

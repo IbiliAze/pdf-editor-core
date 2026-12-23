@@ -30,7 +30,7 @@ Hub: [docs/README.md](../README.md)
 
 **Negative / trade-offs**
 
-- Between stopping the old API and starting the new, nobody can sign in. The editor lets a download through when the API is away.
+- Between stopping the old API and starting the new, nobody can sign in. An editor of 0.x that was open from before takes the silence for "not signed in", so its reader cannot download until the move is done. It takes minutes, and what they have open stays open.
 - An account made after the move is not in MySQL. If 1.0.0 has to be taken back, `pnpm accounts:since` says whose they are.
 - 0.x kept an address as it was typed. It is written in small letters from now on.
 

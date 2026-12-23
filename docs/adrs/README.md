@@ -17,3 +17,6 @@ The numbers are not used again: comments in the code point at them. A new one is
 | [0008](0008-nobody-is-told-whether-an-address-has-an-account.md) | Nobody is told whether an address has an account | Accepted |
 | [0009](0009-every-design-value-is-written-once-and-marks-on-a-page-have-no-dark-scheme.md) | Every design value is written once, and marks on a page have no dark scheme | Accepted |
 | [0010](0010-accounts-are-copied-from-mysql-once-with-their-sessions.md) | Accounts are copied from MySQL once, with their sessions | Accepted |
+| [0011](0011-documents-are-kept-in-the-browser-they-were-opened-in.md) | Documents are kept in the browser they were opened in | Proposed |
+| [0012](0012-every-kind-of-file-is-made-from-what-the-page-shows.md) | Every kind of file is made from what the page shows, and none from the original | Proposed |
+| [0013](0013-text-is-recognised-by-an-engine-that-we-serve-ourselves.md) | Text in a scan is recognised in the browser, by an engine that we serve ourselves | Proposed |

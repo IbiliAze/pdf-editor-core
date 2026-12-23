@@ -1,46 +1,39 @@
-// Write a confirmed account and a live session straight into the API's
-// database, so an end-to-end run skips the email round trip and never spends
-// the login rate limit.
+// Writes a confirmed account and a live session straight into the API's database, so that an end-to-end run needs no email
+// and spends none of the limit on signing in.
 //
 //   node seed-account.mjs [email]
 //
-// Prints { email, password, cookie: { name, value } } as JSON. Reads the same
-// DB_* variables as the API (see db.mjs). The API must have started once
-// against the same database, so the schema exists.
-import { createHash, randomBytes } from 'node:crypto'
-import { createRequire } from 'node:module'
-import { connect, settings } from './db.mjs'
+// Prints { email, password, cookie: { name, value } } as JSON. Reads DATABASE_URL (see db.mjs), whose migrations must have
+// run.
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { connect } from './db.mjs';
 
-const require = createRequire(new URL('../../../../server/package.json', import.meta.url))
-const bcrypt = require('bcryptjs')
+const require = createRequire(new URL('../../../../apps/api/package.json', import.meta.url));
+const bcrypt = require('bcryptjs');
 
-const [email = 'verify@example.com'] = process.argv.slice(2)
-const db = await connect()
+const DAY_MS = 24 * 60 * 60 * 1000;
+const [email = 'verify@example.com'] = process.argv.slice(2);
+const password = 'verify-pdf password';
+const now = new Date();
 
-const [tables] = await db.query('SHOW TABLES LIKE ?', ['users'])
-if (tables.length === 0) {
-  console.error(`${settings.database} has no users table. Start the API against it once first.`)
-  process.exit(1)
-}
+const client = await connect();
+const { rows } = await client.query(
+  `INSERT INTO users (id, email, password_hash, verified_at, created_at) VALUES ($1, $2, $3, $4, $4)
+   ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash, verified_at = coalesce(users.verified_at, excluded.verified_at)
+   RETURNING id`,
+  [randomUUID(), email, bcrypt.hashSync(password, 10), now],
+);
 
-const password = 'verify-pdf password'
-await db.execute(
-  `INSERT INTO users (email, password_hash, verified_at) VALUES (?, ?, UTC_TIMESTAMP())
-   ON DUPLICATE KEY UPDATE
-     password_hash = VALUES(password_hash),
-     verified_at = COALESCE(verified_at, UTC_TIMESTAMP())`,
-  [email, bcrypt.hashSync(password, 10)],
-)
-const [[{ id }]] = await db.execute('SELECT id FROM users WHERE email = ?', [email])
+// As the API does it: the cookie has the secret, and the table its SHA-256.
+const secret = randomBytes(32).toString('base64url');
+await client.query('INSERT INTO sessions (id, user_id, token_hash, created_at, expires_at) VALUES ($1, $2, $3, $4, $5)', [
+  randomUUID(),
+  rows[0].id,
+  createHash('sha256').update(secret).digest('hex'),
+  now,
+  new Date(now.getTime() + DAY_MS),
+]);
+await client.end();
 
-// The same scheme as server/src/auth.ts: the cookie carries the secret and the
-// table stores its sha256.
-const secret = randomBytes(32).toString('base64url')
-await db.execute(
-  `INSERT INTO sessions (id_hash, user_id, expires_at, last_seen_at)
-   VALUES (?, ?, UTC_TIMESTAMP() + INTERVAL 1 DAY, UTC_TIMESTAMP())`,
-  [createHash('sha256').update(secret).digest('hex'), id],
-)
-await db.end()
-
-console.log(JSON.stringify({ email, password, cookie: { name: 'em_session', value: secret } }))
+console.log(JSON.stringify({ email, password, cookie: { name: 'em_session', value: secret } }));

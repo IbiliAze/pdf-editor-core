@@ -6,6 +6,8 @@ out/
 reports/
 tmp/
 next-env.d.ts
+# What recognises text. apps/client/scripts/ocr-files.mjs takes it out of the packages.
+apps/client/public/ocr/
 
 # CI: the pnpm store the jobs cache.
 .ci/

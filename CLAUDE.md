@@ -12,7 +12,7 @@ On the branch `megalife-structure`, phase by phase. [The plan's status](docs/pla
 - A phase ends with its gate green, a `/code-review` and the status file updated. Then the next begins.
 - The branch goes to GitLab only until 1.0.0 is live, by its address and not by `origin`, which pushes to GitHub as well.
 - The owner looks at the design at the end of phase 4, and is asked right before the accounts are moved.
-- `main` still deploys on every push, by the old pipeline. Nothing is merged into it before phase 9.
+- `main` still deploys on every push, by 0.x's pipeline, which is the one there. Nothing is merged into it before phase 9.
 
 ## Traps that have already cost time
 
@@ -25,16 +25,22 @@ On the branch `megalife-structure`, phase by phase. [The plan's status](docs/pla
   original page would leak what was redacted.
 - **`copyPages` drops the AcroForm, outlines and metadata.** That is why
   `chooseStrategy` keeps single-source, unredacted exports in place.
-- **pdf.js only puts fonts in `page.commonObjs` after `getOperatorList()`**, and
-  only keeps their bytes with `fontExtraProperties: true`. Skip either and real
-  font names and embedded-font reuse silently disappear.
+- **pdf.js only puts fonts in `page.commonObjs` after `getOperatorList()`**, and each only when the
+  browser has loaded it, which may be later. `operatorsOf` waits for them: ask through it. pdf.js keeps
+  their bytes only with `fontExtraProperties: true`. Skip any of it and real font names, embedded-font
+  reuse and the places of the letters silently disappear.
 - `@pdf-lib/fontkit` has only a default export: `import fontkit from '@pdf-lib/fontkit'`.
 - `fontUsable` must check every character, spaces included. Subset fonts often
   lack a space glyph and draw `.notdef` boxes.
 - pdf.js reports `maxLen: 0` for a text field with no limit. Passed on as
   `maxlength`, it makes the field reject every keystroke.
-- pdf.js reports radio widget on-states while pdf-lib selects by `/Opt` label.
-  `selectRadio` maps between them by widget order.
+- pdf.js knows a radio button by the name of its on-state, and pdf-lib selects by `/Opt` label. Labels
+  may be there twice, and a button's place on the pages is not always its place in the list.
+  `selectRadio` goes by the on-state alone.
+- **pdf.js tells how long a piece of text is, and not where in it a letter is.** An estimate
+  from a stand-in font is off by a letter with narrow or wide type, and *Redact all* then leaves
+  one to be read. `letterEdges.ts` takes the places from the glyphs that are drawn. Whatever
+  removes text uses a match's `cover`, never its `rect`.
 - `form.flatten()` leaves xref gaps that poppler rejects. `fillObjectGaps` fills
   them.
 - `@cantoo/pdf-lib` (encrypting, opening protected files) is only ever loaded

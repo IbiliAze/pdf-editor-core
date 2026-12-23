@@ -49,7 +49,7 @@ class Visitor {
     }
     await page.waitForSelector(ui.pageCanvas);
     await page.waitForSelector(ui.textReady);
-    for (let i = 0; i < 8 && (await ui.zoom(page)) > 1; i += 1) await ui.zoomOut(page);
+    await ui.exactSize(page);
     this.zoom = await ui.zoom(page);
     await this.settled();
   }
@@ -157,7 +157,7 @@ class Visitor {
     const dialog = ui.dialog(this.page);
     await dialog.waitFor();
     if (fileName) await dialog.getByLabel('File name').fill(fileName);
-    if (range) await dialog.getByLabel('Pages').fill(range);
+    if (range) await dialog.getByRole('textbox', { name: 'Pages' }).fill(range);
     if (flatten) await dialog.getByLabel(/Flatten form fields/).check();
     if (password) {
       await dialog.getByLabel('Protect with a password').check();
@@ -265,7 +265,7 @@ const SCENARIOS = {
     await v.tool('Sign');
     await v.click(0, 340, 420);
     let dialog = ui.dialog(v.page);
-    await dialog.getByRole('button', { name: 'Type', exact: true }).click();
+    await ui.way(dialog, 'Type');
     await dialog.getByLabel('Your name').fill('Alex Morgan');
     await dialog.getByRole('button', { name: 'Place signature' }).click();
     await dialog.waitFor({ state: 'detached' });
@@ -293,11 +293,11 @@ const SCENARIOS = {
     await v.tool('Link');
     await v.drag(0, [60, 60], [320, 90]);
     let dialog = ui.dialog(v.page);
-    await dialog.getByLabel('Address').fill('example.com/handbook');
+    await dialog.getByRole('textbox', { name: /^Address/ }).fill('example.com/handbook');
     await dialog.getByRole('button', { name: 'Save' }).click();
     await v.drag(1, [60, 60], [200, 90]);
     dialog = ui.dialog(v.page);
-    await dialog.getByRole('button', { name: 'Page in this file' }).click();
+    await ui.way(dialog, 'Page in this file');
     await dialog.getByLabel('Go to').selectOption({ index: 2 });
     await dialog.getByLabel('Show a border around the link').check();
     await dialog.getByRole('button', { name: 'Save' }).click();
@@ -395,7 +395,7 @@ const SCENARIOS = {
     await ui.openPages(v.page);
     await v.page.locator(ui.thumb).nth(1).click({ position: { x: 30, y: 30 } });
     await v.saving(1, () => ui.pagesButton(v.page, 'Extract'));
-    await ui.pagesButton(v.page, 'Split…');
+    await ui.pagesButton(v.page, ui.split);
     const dialog = ui.dialog(v.page);
     await dialog.getByLabel('Page ranges').fill('1-2, 3');
     await v.saving(2, () => dialog.getByRole('button', { name: /Download/ }).click());
@@ -405,7 +405,7 @@ const SCENARIOS = {
     await ui.openDocument(v.page);
     const mark = ui.documentSection(v.page, 'Watermark');
     await mark.locator('input[type=checkbox]').check();
-    await mark.locator('.panel-fields > input').fill('SAMPLE');
+    await ui.watermarkWords(mark).fill('SAMPLE');
     await mark.getByLabel('Pages').fill('1, 3');
     const numbers = ui.documentSection(v.page, 'Page numbers');
     await numbers.locator('input[type=checkbox]').check();
@@ -413,10 +413,10 @@ const SCENARIOS = {
     await numbers.getByLabel('Starts at').fill('5');
     const header = ui.documentSection(v.page, 'Header');
     await header.locator('input[type=checkbox]').check();
-    await header.getByPlaceholder('left').fill('Left words');
+    await ui.onTheLeft(header).fill('Left words');
     const footer = ui.documentSection(v.page, 'Footer');
     await footer.locator('input[type=checkbox]').check();
-    await footer.getByPlaceholder('left').fill('Internal');
+    await ui.onTheLeft(footer).fill('Internal');
     await v.download();
   },
   protect: async (v) => {
@@ -513,7 +513,7 @@ const run = async (name) => {
   const dir = join(out, name);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true, locale: 'en-GB', timezoneId: 'Europe/London' });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true, reducedMotion: 'reduce', locale: 'en-GB', timezoneId: 'Europe/London' });
   context.setDefaultTimeout(15_000);
   const problems = [];
   const records = [];

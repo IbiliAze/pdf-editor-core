@@ -20,8 +20,8 @@ Eight Mile PDF edits PDFs in the browser: text, forms, signatures, redaction, pa
 | `apps/site` | the public pages, at `/` |
 | `packages/contracts` | schemas, `ROUTES`, reasons, limits, shared words, links to eightmile.co.uk |
 | `packages/tokens` | the design's values |
-| `scripts/parity` | recorders of what the old app did, and what compares the new one with them |
-| `src`, `server`, `public`, `*.html` | the old app, on its way out ([the status](docs/plans/PLAN-megalife-structure-STATUS.md)) |
+| `scripts` | the local router, the documents' checker, the static analysis; in `parity` the recorders of what 0.x did, and what compares the editor with them |
+| `deploy`, `Dockerfile`, `.gitlab-ci.yml` | the image, the stack, nginx, the sealed copy a release is tested on, the pipeline |
 
 ## Commands
 
@@ -30,7 +30,7 @@ mise install && pnpm install
 cp configs/.env.example configs/.env
 pnpm packages:build
 pnpm db:up && pnpm db:migrate
-pnpm api:dev                             # 5011; pnpm client:dev is 5010, pnpm site:dev 5012
+pnpm api:dev                             # 5011; pnpm client:dev is 5010, pnpm site:dev 5012, pnpm dev:router 5013
 ```
 
 | Command | What it does |

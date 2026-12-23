@@ -1,0 +1,23 @@
+name: Ask for a feature
+description: Something you would like the editor to do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everyone can read this.** Leave out private details, and never attach a private PDF.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to get done?
+      description: Tell us about the task rather than the button. It helps us find the best way to do it.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like the editor to do?

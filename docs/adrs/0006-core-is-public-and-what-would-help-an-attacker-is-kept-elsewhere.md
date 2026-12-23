@@ -12,7 +12,7 @@ This repository is mirrored on GitHub, where anybody can read it. That is wanted
 ## Decision
 
 - **Host names, runner names, addresses and paths on the servers** are CI variables. A file here names the variable.
-- **Runbooks about the server, the secrets and the move of the accounts** are in the wiki of the GitLab project, which only its members can read. The runbooks here are those a contributor can use.
+- **Runbooks are here, and name variables.** How a release, the move of the accounts and the way back go is read here by everybody. The values of the variables, and what is about one particular server, are kept where only the project's members can read them.
 - **What is known to be weak, and the threat model,** are in the private `pdf-editor-dast`. A weakness is described here once its fix is live.
 - **`pdf-editor-qa`, `pdf-editor-dast` and `pdf-editor-load` are private.**
 - A branch that shows a weakness still live is pushed to GitLab alone until the release that ends it has been deployed.

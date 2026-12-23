@@ -3,6 +3,12 @@ Hub: [docs/README.md](../README.md)
 
 What to run and what you should see. Start a new one from [_template.md](_template.md).
 
-These are the ones a contributor can use. What is about the servers, the secrets and the accounts is in the wiki of the GitLab project, which only its members can read ([ADR-0006](../adrs/0006-core-is-public-and-what-would-help-an-attacker-is-kept-elsewhere.md)).
+Everybody can read these, so they name CI variables and never their values. The values, and what is about one particular server, are kept where only the project's members can read them ([ADR-0006](../adrs/0006-core-is-public-and-what-would-help-an-attacker-is-kept-elsewhere.md)).
 
-They are written with the phases of [the plan](../plans/PLAN-megalife-structure.md) that they are about.
+| Runbook | Use it when |
+|---|---|
+| [local-development](local-development.md) | You set the repository up, or it does not start. |
+| [staging](staging.md) | You want to try the image as the server will run it, or run a suite against it. |
+| [release](release.md) | A version should reach people, or a pipeline says that a CI variable is missing. |
+| [first-deploy](first-deploy.md) | 1.0.0 takes over from 0.x, with its accounts. Once. |
+| [rollback](rollback.md) | A release is live and cannot stay. |

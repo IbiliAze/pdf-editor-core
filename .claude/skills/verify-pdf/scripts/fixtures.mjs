@@ -5,8 +5,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import fontkit from '@pdf-lib/fontkit'
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
+import { createRequire } from 'node:module'
+
+// They are the editor's dependencies, so they are found from there.
+const require = createRequire(new URL('../../../../apps/client/package.json', import.meta.url))
+const fontkit = require('@pdf-lib/fontkit')
+const { PDFDocument, StandardFonts, degrees, rgb } = require('pdf-lib')
 
 const out = process.argv[2]
 if (!out) {
@@ -15,7 +19,7 @@ if (!out) {
 }
 mkdirSync(out, { recursive: true })
 
-const fontFile = (name) => readFileSync(new URL(`../../../../public/fonts/${name}`, import.meta.url))
+const fontFile = (name) => readFileSync(new URL(`../../../../apps/client/public/fonts/${name}`, import.meta.url))
 
 const save = (name, bytes) => {
   writeFileSync(join(out, name), bytes)

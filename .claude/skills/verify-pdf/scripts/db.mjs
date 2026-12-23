@@ -1,17 +1,18 @@
-// Connection settings shared by the skill's scripts. mysql2 is the server's
-// dependency, not the app's.
-import { createRequire } from 'node:module'
+// The connection the skill's scripts share. `pg` is the API's dependency, so it is found from there.
+import { createRequire } from 'node:module';
 
-const require = createRequire(new URL('../../../../server/package.json', import.meta.url))
-const mysql = require('mysql2/promise')
+const require = createRequire(new URL('../../../../apps/api/package.json', import.meta.url));
+const { Client } = require('pg');
 
-export const settings = {
-  host: process.env.DB_HOST ?? '127.0.0.1',
-  port: Number(process.env.DB_PORT ?? 3306),
-  user: process.env.DB_USERNAME ?? 'root',
-  password: process.env.DB_PASSWORD ?? 'rootpass',
-  database: process.env.DB_NAME ?? 'pdf_editor_verify',
-}
+const SERVER = 'postgres://pdf_editor:pdf_editor@localhost:5438';
 
-export const connect = (overrides = {}) =>
-  mysql.createConnection({ ...settings, dateStrings: true, ...overrides })
+/** A database of its own, because `reset-db.mjs` drops it. */
+export const DATABASE_URL = process.env.DATABASE_URL ?? `${SERVER}/pdf_editor_verify`;
+
+export const nameOf = url => new URL(url).pathname.slice(1);
+
+export const connect = async (url = DATABASE_URL) => {
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  return client;
+};

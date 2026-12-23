@@ -1,7 +1,13 @@
 {
   "cropped-source": "What is added to a page with a CropBox lands where it was placed. 0.x put it as far away as the CropBox is from the page's own corner, so here the white-out missed the heading it was drawn over.",
+  "extract-split": "Pages that are copied into a new file share what they shared in their own: a font is in it once. 0.x copied it again for every page.",
   "forms-fill": "An answer of several lines is set at 12 points, or smaller when there is much of it. 0.x set it as large as the box allowed and cut off the lines that no longer fitted.",
   "forms-flatten": "The same as forms-fill, on the page instead of in the field.",
+  "merge": "Pages that are copied into a new file share what they shared in their own: a font is in it once. 0.x copied it again for every page.",
   "merge-form": "The answers are seen when a form's pages go into a new file, each in its box. 0.x laid the empty fields over them.",
-  "redact-area": "On a page that becomes a picture, a field keeps its box, and an answer of several lines starts at the top of it. 0.x left the box out and set the lines in the middle."
+  "pages-order": "Pages that are copied into a new file share what they shared in their own: a font is in it once. 0.x copied it again for every page.",
+  "protect": "A file with a password says which program made it, as every other download does. In 0.x the library that locks it put its own name there.",
+  "redact-area": "On a page that becomes a picture, a field keeps its box, and an answer of several lines starts at the top of it. 0.x left the box out and set the lines in the middle.",
+  "redact-one-of-three": "Pages that are copied into a new file share what they shared in their own: a font is in it once. 0.x copied it again for every page.",
+  "rich-range": "The bookmarks that lead to the pages in the file come along. 0.x left all of them out of a new file."
 }

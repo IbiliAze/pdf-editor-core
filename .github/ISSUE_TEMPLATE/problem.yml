@@ -1,0 +1,36 @@
+name: Something went wrong
+description: The editor did something it should not, or did not do something it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everyone can read this.** Leave out names, addresses and passwords, and never attach a private PDF. We cannot see your documents, so please say in words what was in the one you had open.
+
+        Found a security weakness? Please do not write it here. Email info@eightmile.co.uk.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      placeholder: |
+        1. Open a PDF with …
+        2. Choose …
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: document
+    attributes:
+      label: What kind of PDF was it?
+      description: For example a scan, a form, or a file exported from Word, and how many pages.
+  - type: input
+    id: browser
+    attributes:
+      label: Which browser and device?
+      placeholder: Chrome on a Windows laptop
