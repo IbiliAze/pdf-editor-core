@@ -1,0 +1,65 @@
+.footer {
+  margin-top: 72px;
+  border-top: 1px solid var(--pdf-edge);
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  padding-block: 32px 40px;
+  color: var(--pdf-text-2);
+  font-size: var(--pdf-size-sm);
+}
+
+.maker {
+  max-width: 34rem;
+}
+
+.studio {
+  color: var(--pdf-brand-ink);
+  font-weight: var(--pdf-weight-medium);
+  text-decoration: underline;
+  text-decoration-color: var(--pdf-brand-rim);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--pdf-dur-quick) var(--pdf-ease-out);
+}
+
+.studio:hover {
+  text-decoration-color: currentColor;
+}
+
+.company {
+  margin-top: 12px;
+  color: var(--pdf-dim);
+  font-size: var(--pdf-size-xs);
+  line-height: var(--pdf-line-sm);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.link {
+  display: block;
+  padding-block: 4px;
+  font-weight: var(--pdf-weight-medium);
+  transition: color var(--pdf-dur-quick) var(--pdf-ease-out);
+}
+
+.link:hover {
+  color: var(--pdf-brand-ink);
+}
+
+@media (min-width: 64rem) {
+  .parts {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 2fr);
+    gap: 48px;
+  }
+
+  .links {
+    flex-direction: column;
+  }
+}

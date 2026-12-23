@@ -1,0 +1,10 @@
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import type { ReactNode } from 'react';
+//////////////////////////////////////////////////////////////////////////////////??STYLES
+import styles from './Card.module.css';
+////////////////////////////////////////////////////////////////////////////////////////??
+
+/** A pane of frosted glass. Its padding is the caller's, since what goes in one differs. */
+const Card = ({ className, children }: { className: string; children: ReactNode }) => <div className={`${styles.card} ${className}`}>{children}</div>;
+
+export default Card;

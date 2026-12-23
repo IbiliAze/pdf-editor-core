@@ -1,0 +1,178 @@
+.page {
+  max-width: calc(var(--pdf-prose) + 2 * var(--pdf-gutter));
+  margin-inline: auto;
+  padding: 40px var(--pdf-gutter) 0;
+}
+
+.title {
+  font-size: var(--pdf-size-h1);
+}
+
+.under {
+  margin-top: 8px;
+  color: var(--pdf-dim);
+  font-size: var(--pdf-size-sm);
+}
+
+/* The few elements these pages use, styled here once: their text is written as plain HTML. */
+.text {
+  margin-top: 28px;
+  padding: 24px;
+  border: 1px solid var(--pdf-rim);
+  border-radius: var(--pdf-radius-lg);
+  background: var(--pdf-glass-surface);
+  box-shadow: var(--pdf-shadow-pane);
+  color: var(--pdf-text-2);
+  font-size: var(--pdf-size-sm);
+  line-height: var(--pdf-line-lg);
+  /* No last line of a single word. */
+  text-wrap: pretty;
+}
+
+.text > * + * {
+  margin-top: 32px;
+}
+
+.text section > * + * {
+  margin-top: 12px;
+}
+
+.text h2 {
+  color: var(--pdf-text);
+  font-size: var(--pdf-size-h3);
+}
+
+.text section > h3 {
+  margin-top: 24px;
+  color: var(--pdf-text);
+  font-size: var(--pdf-size-md);
+}
+
+.text section > h2 + h3 {
+  margin-top: 16px;
+}
+
+.text strong,
+.text th {
+  color: var(--pdf-text);
+  font-weight: var(--pdf-weight-semibold);
+}
+
+.text ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.text li + li {
+  margin-top: 8px;
+}
+
+.text a {
+  color: var(--pdf-brand-ink);
+  font-weight: var(--pdf-weight-medium);
+  text-decoration: underline;
+  text-decoration-color: var(--pdf-brand-rim);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--pdf-dur-quick) var(--pdf-ease-out);
+}
+
+.text a:hover {
+  text-decoration-color: currentColor;
+}
+
+.text code {
+  color: var(--pdf-text);
+  font-family: var(--pdf-font-mono);
+  font-size: var(--pdf-size-xs);
+}
+
+.text table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.text :is(th, td) {
+  padding: 12px 16px 12px 0;
+  border-bottom: 1px solid var(--pdf-hairline);
+  vertical-align: top;
+}
+
+.text :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.text tr:last-child td {
+  border-bottom-color: transparent;
+}
+
+/* A table of three columns has no room on a phone, so there each row is a block, and says what each part of it is. */
+.text td::before {
+  display: block;
+  color: var(--pdf-dim);
+  font-size: var(--pdf-size-xs);
+  content: attr(data-label);
+}
+
+.text thead {
+  display: none;
+}
+
+.text :is(table, tbody, tr, td) {
+  display: block;
+}
+
+.text td {
+  padding: 8px 0 0;
+  border-bottom: 1px solid transparent;
+}
+
+.text tr {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--pdf-hairline);
+}
+
+.text tr:last-child {
+  border-bottom-color: transparent;
+}
+
+@media (min-width: 40rem) {
+  .page {
+    padding-top: 56px;
+  }
+
+  .text {
+    padding: 40px;
+  }
+
+  .text table {
+    display: table;
+  }
+
+  .text thead {
+    display: table-header-group;
+  }
+
+  .text tbody {
+    display: table-row-group;
+  }
+
+  .text tr {
+    display: table-row;
+  }
+
+  .text td {
+    display: table-cell;
+    padding: 12px 16px 12px 0;
+    border-bottom-color: var(--pdf-hairline);
+  }
+
+  .text td::before {
+    display: none;
+  }
+
+  /* A name is easier to find again in one piece, and here there is room for the longest. */
+  .text td code {
+    white-space: nowrap;
+  }
+}

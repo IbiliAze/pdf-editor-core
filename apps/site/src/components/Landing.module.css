@@ -1,0 +1,226 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  padding-block: 40px 24px;
+}
+
+.heading {
+  font-size: var(--pdf-size-h1);
+  letter-spacing: -0.03em;
+}
+
+.intro {
+  max-width: 38rem;
+  margin-top: 16px;
+  color: var(--pdf-text-2);
+  text-wrap: pretty;
+}
+
+.title {
+  margin-block: 56px 20px;
+  font-size: var(--pdf-size-h2);
+}
+
+.points {
+  padding: 24px;
+}
+
+.features,
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px 32px;
+}
+
+.point {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  color: var(--pdf-text-2);
+  font-size: var(--pdf-size-sm);
+  line-height: var(--pdf-line-lg);
+  text-wrap: pretty;
+}
+
+.icon,
+.number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--pdf-radius-sm);
+  background: var(--pdf-brand-wash);
+  color: var(--pdf-brand-ink);
+}
+
+.number {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--pdf-radius-pill);
+  corner-shape: round;
+  font-weight: var(--pdf-weight-semibold);
+  line-height: 1;
+}
+
+.icon + span {
+  padding-block: 7px;
+}
+
+.number + span {
+  padding-block: 3px;
+}
+
+.questions {
+  padding: 8px 24px;
+}
+
+.question + .question {
+  border-top: 1px solid var(--pdf-hairline);
+}
+
+.asked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 16px;
+  border-radius: var(--pdf-radius-xs);
+  font-weight: var(--pdf-weight-medium);
+  line-height: var(--pdf-line-heading);
+  cursor: pointer;
+  transition: color var(--pdf-dur-quick) var(--pdf-ease-out);
+}
+
+.asked:hover {
+  color: var(--pdf-brand-ink);
+}
+
+.asked::-webkit-details-marker {
+  display: none;
+}
+
+/* A chevron drawn from two sides of a square, which turns over when the answer is open. */
+.asked::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -4px;
+  margin-right: 4px;
+  border-right: 2px solid var(--pdf-dim);
+  border-bottom: 2px solid var(--pdf-dim);
+  transform: rotate(45deg);
+  transition: transform var(--pdf-dur-base) var(--pdf-ease-out);
+}
+
+.question[open] .asked::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.answer {
+  max-width: 46rem;
+  padding-bottom: 20px;
+  color: var(--pdf-text-2);
+  font-size: var(--pdf-size-sm);
+  line-height: var(--pdf-line-lg);
+}
+
+.help {
+  padding: 16px 24px 0;
+}
+
+.others {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.other {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 100%;
+  padding: 12px 18px;
+  border: 1px solid var(--pdf-rim);
+  border-radius: var(--pdf-radius-md);
+  background: var(--pdf-glass-surface);
+  box-shadow: var(--pdf-shadow-pane);
+  font-size: var(--pdf-size-sm);
+  font-weight: var(--pdf-weight-medium);
+  transition:
+    border-color var(--pdf-dur-base) var(--pdf-ease-out),
+    color var(--pdf-dur-base) var(--pdf-ease-out);
+}
+
+.other:hover {
+  border-color: var(--pdf-brand-fill);
+  color: var(--pdf-brand-ink);
+}
+
+@media (min-width: 40rem) {
+  .hero {
+    padding-block: 56px 32px;
+  }
+
+  .features,
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .others {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .other {
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 10px 20px;
+    text-align: center;
+  }
+}
+
+@media (min-width: 64rem) {
+  .hero {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 56px;
+    padding-block: 72px 48px;
+  }
+
+  .heading {
+    font-size: calc(var(--pdf-size-h1) * 1.5);
+    line-height: 1.1;
+  }
+
+  .intro {
+    margin-top: 20px;
+    font-size: var(--pdf-size-lg);
+    line-height: var(--pdf-line-lg);
+  }
+
+  .points {
+    padding: 28px 32px;
+  }
+
+  .features {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .others {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .questions,
+  .help {
+    padding-inline: 32px;
+  }
+}

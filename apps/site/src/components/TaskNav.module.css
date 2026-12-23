@@ -1,0 +1,37 @@
+.nav {
+  display: none;
+}
+
+.links {
+  display: flex;
+  gap: 2px;
+}
+
+.link {
+  display: block;
+  padding: 8px 12px;
+  border-radius: var(--pdf-radius-pill);
+  corner-shape: round;
+  color: var(--pdf-text-2);
+  font-size: var(--pdf-size-sm);
+  font-weight: var(--pdf-weight-medium);
+  transition:
+    background-color var(--pdf-dur-quick) var(--pdf-ease-out),
+    color var(--pdf-dur-quick) var(--pdf-ease-out);
+}
+
+.link:hover {
+  background: var(--pdf-muted);
+  color: var(--pdf-text);
+}
+
+.link[aria-current] {
+  background: var(--pdf-brand-wash);
+  color: var(--pdf-brand-ink);
+}
+
+@media (min-width: 64rem) {
+  .nav {
+    display: block;
+  }
+}

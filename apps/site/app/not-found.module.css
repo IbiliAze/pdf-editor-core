@@ -1,0 +1,20 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 96px 48px;
+  text-align: center;
+}
+
+.title {
+  font-size: var(--pdf-size-h1);
+}
+
+.text {
+  margin-block: 12px 28px;
+  color: var(--pdf-text-2);
+}
+
+.help {
+  margin-top: 48px;
+}

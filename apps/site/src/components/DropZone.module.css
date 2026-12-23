@@ -1,0 +1,72 @@
+/* The editor's own card for an empty desk, so that whoever goes on to it knows where they are. */
+.card {
+  padding: 12px;
+  border: 1px solid var(--pdf-rim);
+  border-radius: var(--pdf-radius-lg);
+  background: var(--pdf-glass-surface);
+  box-shadow: var(--pdf-shadow-pane);
+}
+
+.zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 20px 24px;
+  border: 2px dashed var(--pdf-edge);
+  border-radius: var(--pdf-radius-md);
+  text-align: center;
+  transition:
+    border-color var(--pdf-dur-base) var(--pdf-ease-out),
+    background-color var(--pdf-dur-base) var(--pdf-ease-out);
+}
+
+.zone:hover {
+  border-color: var(--pdf-brand-rim);
+}
+
+.card[data-over] .zone {
+  border-color: var(--pdf-brand-fill);
+  background: var(--pdf-brand-wash);
+}
+
+.title {
+  margin-top: 6px;
+  font-size: var(--pdf-size-lg);
+  font-weight: var(--pdf-weight-semibold);
+  letter-spacing: -0.015em;
+  line-height: var(--pdf-line-heading);
+}
+
+/* The whole zone is the button's to press. */
+.choose::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--pdf-radius-md);
+}
+
+.hint {
+  max-width: 24rem;
+  color: var(--pdf-text-2);
+  font-size: var(--pdf-size-sm);
+  line-height: var(--pdf-line-sm);
+  text-wrap: balance;
+}
+
+.refusal {
+  padding: 10px 16px;
+  border-radius: var(--pdf-radius-sm);
+  background: var(--pdf-negative-wash);
+  color: var(--pdf-negative-ink);
+  font-size: var(--pdf-size-sm);
+  line-height: var(--pdf-line-sm);
+  text-wrap: balance;
+}
+
+@media (min-width: 40rem) {
+  .zone {
+    padding: 36px 28px 32px;
+  }
+}

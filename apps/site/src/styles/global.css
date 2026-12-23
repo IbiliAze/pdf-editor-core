@@ -1,0 +1,133 @@
+/*
+ * What the whole page needs, on the --pdf-* variables that the root layout writes from @pdf-editor/tokens. How a
+ * component looks is in its own CSS Module.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Every corner is Apple's continuous corner, which starts its bend sooner than a quarter circle and turns more evenly
+   (ADR-0009). At no specificity, so a pill or a circle that says `round` wins. The radii grow to go with it, in
+   `cssVariables.ts`, where the browser draws the shape. */
+:where(:root body *) {
+  corner-shape: superellipse(1.4);
+}
+
+:where(:root body *)::before,
+:where(:root body *)::after {
+  corner-shape: inherit;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* What the keyboard moves to stops below the header, which stays at the top of the window. */
+  scroll-padding-top: calc(var(--pdf-topbar) + 2 * var(--pdf-gutter));
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--pdf-ground);
+  color: var(--pdf-text);
+  font-family: var(--pdf-font-sans);
+  font-size: var(--pdf-size-md);
+  line-height: var(--pdf-line-md);
+  /* An address or an email with no space in it breaks before it widens the page. */
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Two faint, still lights in the brand's amber behind the page, for the panes to show. They belong to the window: nothing
+   may put a transform or a filter on <body>, or they would scroll with it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--pdf-lights);
+  pointer-events: none;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: var(--pdf-weight-semibold);
+  line-height: var(--pdf-line-heading);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+svg {
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pdf-focus);
+  outline-offset: 2px;
+}
+
+/* Rounds the ring of what has no radius of its own, such as a link in a sentence. At no specificity, so a component's own
+   radius wins. */
+:where(:focus-visible) {
+  border-radius: var(--pdf-radius-xs);
+}
+
+/* The page's width and gutters. */
+.container {
+  max-width: calc(var(--pdf-column) + 2 * var(--pdf-gutter));
+  margin-inline: auto;
+  padding-inline: var(--pdf-gutter);
+}
+
+.skip-link {
+  position: absolute;
+  top: -80px;
+  left: var(--pdf-gutter);
+  z-index: 20;
+  padding: 10px 16px;
+  border-radius: var(--pdf-radius-pill);
+  corner-shape: round;
+  background: var(--pdf-brand-fill);
+  color: var(--pdf-brand-on-fill);
+  font-size: var(--pdf-size-sm);
+  font-weight: var(--pdf-weight-medium);
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,15 @@
+'use client';
+
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { useEffect } from 'react';
+////////////////////////////////////////////////////////////////////////////////////?UTILS
+import { captureSource } from '../source';
+////////////////////////////////////////////////////////////////////////////////////////??
+
+/** Shows nothing. It notes where a visitor came from, on whichever page they arrive. */
+const Arrival = ({ maxChars }: { maxChars: number }) => {
+  useEffect(() => captureSource(maxChars), [maxChars]);
+  return null;
+};
+
+export default Arrival;

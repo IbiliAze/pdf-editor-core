@@ -1,0 +1,29 @@
+.toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--pdf-radius-pill);
+  corner-shape: round;
+  background: transparent;
+  color: var(--pdf-text-2);
+  cursor: pointer;
+  transition:
+    background-color var(--pdf-dur-quick) var(--pdf-ease-out),
+    color var(--pdf-dur-quick) var(--pdf-ease-out);
+}
+
+.toggle:hover {
+  background: var(--pdf-muted);
+  color: var(--pdf-text);
+}
+
+@media (scripting: none) {
+  .toggle {
+    display: none;
+  }
+}

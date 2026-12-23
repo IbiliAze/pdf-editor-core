@@ -1,0 +1,44 @@
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  border-radius: var(--pdf-radius-sm);
+}
+
+.mark {
+  object-fit: contain;
+}
+
+.name {
+  font-size: var(--pdf-size-md);
+  font-weight: var(--pdf-weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.product {
+  color: var(--pdf-brand-ink);
+}
+
+@media (max-width: 26rem) {
+  .brand {
+    gap: 7px;
+  }
+
+  .name {
+    font-size: var(--pdf-size-sm);
+  }
+}
+
+/* The narrowest phones, and a page zoomed to 400 %: the mark says "Eight Mile", and a screen reader still reads it. */
+@media (max-width: 22rem) {
+  .maker {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

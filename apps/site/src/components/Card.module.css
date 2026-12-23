@@ -1,0 +1,6 @@
+.card {
+  border: 1px solid var(--pdf-rim);
+  border-radius: var(--pdf-radius-lg);
+  background: var(--pdf-glass-surface);
+  box-shadow: var(--pdf-shadow-pane);
+}

@@ -1,0 +1,44 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding-top: var(--pdf-inset);
+}
+
+.bar {
+  /* The faintest grey is held at 4.5:1 on a card's glass and not on this, so here it is the second one. */
+  --pdf-dim: var(--pdf-text-2);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--pdf-topbar);
+  padding-inline: 14px 8px;
+  border: 1px solid var(--pdf-rim);
+  border-radius: var(--pdf-radius-pill);
+  corner-shape: round;
+  background: var(--pdf-glass-chrome);
+  box-shadow: var(--pdf-shadow-bar);
+  -webkit-backdrop-filter: var(--pdf-glass-filter);
+  backdrop-filter: var(--pdf-glass-filter);
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+/* A phone: the name, the theme and the button share one line, so each gives up a little. */
+@media (max-width: 26rem) {
+  .bar {
+    gap: 6px;
+    padding-inline: 10px 7px;
+  }
+
+  .end {
+    gap: 0;
+  }
+}

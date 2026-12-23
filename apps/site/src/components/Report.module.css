@@ -1,0 +1,18 @@
+.report {
+  max-width: 34rem;
+  color: var(--pdf-text-2);
+  font-size: var(--pdf-size-sm);
+}
+
+.link {
+  color: var(--pdf-brand-ink);
+  font-weight: var(--pdf-weight-medium);
+  text-decoration: underline;
+  text-decoration-color: var(--pdf-brand-rim);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--pdf-dur-quick) var(--pdf-ease-out);
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}

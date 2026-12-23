@@ -1,0 +1,112 @@
+/* The page is white in the dark as well: it is somebody's document (ADR-0009). It has square corners, as paper has. */
+.sheet {
+  position: relative;
+  display: block;
+  flex: none;
+  background: var(--pdf-page-fill);
+  box-shadow: var(--pdf-shadow-md);
+  isolation: isolate;
+}
+
+.large {
+  width: 112px;
+}
+
+.small {
+  width: 48px;
+}
+
+/* A second page under the first. */
+.pile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pdf-page-fill);
+  box-shadow: var(--pdf-shadow-md);
+  transform: rotate(7deg) translate(7%, 1%);
+}
+
+.pile svg {
+  background: var(--pdf-page-fill);
+}
+
+.title {
+  fill: var(--pdf-page-title);
+}
+
+.words {
+  fill: var(--pdf-page-words);
+}
+
+.ink {
+  fill: var(--pdf-page-ink);
+}
+
+.stroke {
+  fill: none;
+  stroke: var(--pdf-page-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.choice {
+  fill: var(--pdf-page-choice-wash);
+  stroke: var(--pdf-page-choice);
+  stroke-width: 1.5;
+}
+
+.handle {
+  fill: var(--pdf-page-fill);
+  stroke: var(--pdf-page-choice);
+  stroke-width: 1.5;
+}
+
+.field {
+  fill: var(--pdf-page-field-wash);
+  stroke: var(--pdf-page-field);
+}
+
+.redaction {
+  fill: var(--pdf-page-redaction);
+}
+
+.marked {
+  fill: var(--pdf-page-redaction);
+  stroke: var(--pdf-page-redaction-rim);
+  stroke-width: 1.5;
+}
+
+.outline {
+  fill: none;
+  stroke: var(--pdf-page-choice);
+  stroke-width: 1.5;
+}
+
+.line {
+  stroke: var(--pdf-page-words);
+  stroke-width: 1.5;
+}
+
+.highlight {
+  fill: var(--pdf-page-found);
+}
+
+.earlier {
+  fill: var(--pdf-page-earlier-wash);
+  stroke: var(--pdf-page-earlier);
+  stroke-width: 1.5;
+}
+
+.later {
+  fill: var(--pdf-page-later-wash);
+  stroke: var(--pdf-page-later);
+  stroke-width: 1.5;
+}
+
+@media (min-width: 64rem) {
+  .large {
+    width: 140px;
+  }
+}
