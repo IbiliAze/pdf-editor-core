@@ -206,4 +206,14 @@ node scripts/parity/exports.mjs --deps $D --base http://localhost:5290 --adapter
 node scripts/parity/compare-exports.mjs --deps $D --baseline .data/baseline/exports --candidate .data/again/exports
 ```
 
-`.data/parity-deps` holds `playwright-core`, `pixelmatch`, `pngjs`, `pdf-lib`, `@cantoo/pdf-lib` and `@pdf-lib/fontkit`. The old app is its production build behind its own nginx file, on port 5290 (container `pdf-editor-old-web`); its MySQL is on port 3316 (container `pdf-editor-old-mysql`).
+`.data/parity-deps` holds `playwright-core`, `pixelmatch`, `pngjs`, `pdf-lib`, `@cantoo/pdf-lib` and `@pdf-lib/fontkit`. The old app is its production build behind its own nginx file, on port 5290; its MySQL, for the recordings of its API, is on port 3316. Both containers were removed once 1.0.2 was live. From this repository's root, this makes them again:
+
+```sh
+docker run -d --rm --name pdf-editor-old-web -p 127.0.0.1:5290:80 --add-host pdf-editor-api:127.0.0.1 \
+  -v "$PWD/../.old-app/dist:/usr/share/nginx/html:ro" -v "$PWD/../.old-app/nginx:/etc/nginx/conf.d:ro" nginx:1.27-alpine
+docker run -d --rm --name pdf-editor-old-mysql -p 127.0.0.1:3316:3306 --tmpfs /var/lib/mysql \
+  -e MYSQL_ROOT_PASSWORD=old -e MYSQL_DATABASE=pdf_editor_old \
+  mysql:8.0 --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+```
+
+`docker stop` takes each away again. MySQL keeps its data in memory, so it always starts empty.
