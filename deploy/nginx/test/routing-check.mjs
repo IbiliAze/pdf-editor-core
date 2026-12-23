@@ -126,6 +126,11 @@ const phases = {
       const res = await send('GET', `/assets/gone.js?status=${status}`);
       check(res.status >= 400 && !/nginx/.test(res.text), `GET /assets/gone.js, which 0.x answers with ${status} → ${res.status} ${JSON.stringify(res.text.slice(0, 60))} (want no word of its server)`);
     }
+    // And as the text it is, whatever the address ends in: nginx would go by the ending, and call it a script.
+    for (const ending of ['js', 'css', 'woff2', 'png', 'html', 'nothing']) {
+      const res = await send('GET', `/assets/gone.${ending}?status=404`);
+      check(res.headers.get('content-type') === 'text/plain; charset=utf-8', `GET /assets/gone.${ending}, which is not there → ${res.headers.get('content-type')} (want text/plain)`);
+    }
     // The API's own limits are an hour long, and it says so itself: its word is passed on, and nginx adds none.
     const full = await send('POST', '/api/auth/forgot-password?status=429', JSON_BODY);
     check(full.status === 429, `the API refuses → ${full.status}`);
@@ -276,7 +281,7 @@ const phases = {
 
   /** With no server behind it, as when a deploy has failed: a page for a reader, the API's own shape for a program. */
   async away() {
-    for (const path of ['/', '/privacy', '/app', '/app/anything', `/app/verify?token=${TOKEN}`]) {
+    for (const path of ['/', '/privacy', '/og-image.png', '/app', '/app/anything', `/app/verify?token=${TOKEN}`]) {
       const res = await send('GET', path);
       check(res.status === 503 && res.text.includes('Eight Mile PDF is not answering') && res.headers.get('content-type') === 'text/html; charset=utf-8', `GET ${path} → ${res.status} ${res.headers.get('content-type')} (want 503 and the page)`);
       headersOf(path, res);
