@@ -69,13 +69,17 @@ describe('what is new', () => {
     const versions = RELEASES.map(({ version }) => version);
     expect(versions).toEqual([...versions].sort((a, b) => b.localeCompare(a, undefined, { numeric: true })));
     render(<ChangelogPage />);
-    for (const { version, summary, parts } of RELEASES) {
+    for (const { version, month, summary, parts } of RELEASES) {
       const section = screen.getByRole('heading', { level: 2, name: `Version ${version}` }).parentElement!;
       expect(section).toHaveTextContent(summary);
+      expect(section.querySelector('time')).toHaveAttribute('datetime', month);
       expect(within(section).getAllByRole('heading', { level: 3 }).map(textOf)).toEqual(parts.map(({ title }) => title));
       expect(within(section).getAllByRole('listitem').map(textOf)).toEqual(parts.flatMap(({ changes }) => changes));
     }
-    expect(screen.getByText('December 2026')).toHaveAttribute('datetime', '2026-12');
+    // Written as people write it, and there may be several in one month.
+    expect(screen.getAllByText('December 2026').map(time => time.getAttribute('datetime'))).toEqual(
+      RELEASES.filter(({ month }) => month === '2026-12').map(({ month }) => month),
+    );
   });
 
   it('is told to the people who use the editor, in their words', () => {

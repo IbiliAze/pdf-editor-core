@@ -1,6 +1,6 @@
 {
   "name": "pdf-editor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Eight Mile PDF: a PDF editor that runs in the browser, its public site, and the small account API behind its downloads.",
   "scripts": {
