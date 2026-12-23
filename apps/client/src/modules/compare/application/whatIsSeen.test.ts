@@ -287,23 +287,21 @@ describe('one letter or two', () => {
       }
     });
 
-  it('have no line through them because they are set in another type, with feet or without', async () => {
-    for (const [one, other] of [
-      ['tinos-regular', 'arimo-regular'],
-      ['tinos-bold', 'arimo-bold'],
-      ['merriweather-regular', 'lato-regular'],
-      ['cousine-regular', 'arimo-regular'],
-    ]) {
-      for (const at of [0, 0.33]) {
-        for (const isLater of [false, true]) {
-          const [now, before] = [await set(one, { at, isLater }), await set(other)];
-          for (const lines of [await told(now, before), await told(before, now)]) {
-            expect(lines.join(), `${one} ${at} ${isLater}`).toContain('another type');
-            expect(
-              lines.filter(line => line.includes('crossed out')),
-              `${one} ${at} ${isLater}`,
-            ).toEqual([]);
-          }
+  it.each([
+    ['tinos-regular', 'arimo-regular'],
+    ['tinos-bold', 'arimo-bold'],
+    ['merriweather-regular', 'lato-regular'],
+    ['cousine-regular', 'arimo-regular'],
+  ])('have no line through them because they are set in another type, with feet or without: %s and %s', async (one, other) => {
+    for (const at of [0, 0.33]) {
+      for (const isLater of [false, true]) {
+        const [now, before] = [await set(one, { at, isLater }), await set(other)];
+        for (const lines of [await told(now, before), await told(before, now)]) {
+          expect(lines.join(), `${at} ${isLater}`).toContain('another type');
+          expect(
+            lines.filter(line => line.includes('crossed out')),
+            `${at} ${isLater}`,
+          ).toEqual([]);
         }
       }
     }
@@ -316,16 +314,35 @@ describe('one letter or two', () => {
       for (const [n, text] of texts.entries()) page.drawText(text, { x: 40 + n * 36 + x, y: 120 + y, size, font, color: rgb(grey, grey, grey) });
     });
 
-  it.each(['tinos-regular', 'arimo-regular', 'lato-regular'])('are the same a part of a point further to the right or up: %s', async name => {
-    for (const size of [7, 8, 9, 12]) {
+  it.each(['tinos-regular', 'arimo-regular', 'lato-regular'].flatMap(name => [7, 8, 9, 12].map(size => [name, size] as const)))(
+    'are the same a part of a point further to the right or up: %s, %d points',
+    async (name, size) => {
       const before = await lettersOf(TINY, name, size);
       for (const by of [0.17, 0.33, 0.5])
         for (const moved of [{ x: by }, { y: by }, { x: by, y: by }])
-          expect(await told(await lettersOf(TINY, name, size, moved), before), `${size} ${JSON.stringify(moved)}`).toEqual([]);
-    }
-  });
+          expect(await told(await lettersOf(TINY, name, size, moved), before), JSON.stringify(moved)).toEqual([]);
+    },
+  );
 
-  it('are told in grey, as another letter, and with another shape under the same text', async () => {
+  const REGULAR = ['tinos-regular', 'arimo-regular'];
+
+  it.each(REGULAR.flatMap(name => [0, 0.33].map(x => [name, x] as const)))(
+    'are told in grey, and as another letter: %s, %d points further to the right',
+    async (name, x) => {
+      const before = await lettersOf(TINY, name, 12);
+      const grey = (await told(await lettersOf(TINY, name, 12, { x, grey: 0.5 }), before)).join();
+      expect(grey).toContain(`“${TINY.join(' ')}” has another colour`);
+      for (const [letter, other] of [
+        ['o', 'a'],
+        ['l', 'I'],
+      ]) {
+        const lines = await told(await lettersOf([letter], name, 12, { x }), await lettersOf([other], name, 12));
+        expect(lines, letter).toEqual([`Page 1: “${other}” became “${letter}”`]);
+      }
+    },
+  );
+
+  it('are told with another shape under the same text', async () => {
     /** The same file, in which one letter is said to be another. */
     const readAs = async (bytes: Uint8Array, letter: string, other: string): Promise<Uint8Array> => {
       const doc = await PDFDocument.load(bytes);
@@ -337,20 +354,6 @@ describe('one letter or two', () => {
       }
       return doc.save();
     };
-    for (const name of ['tinos-regular', 'arimo-regular']) {
-      for (const x of [0, 0.33]) {
-        const before = await lettersOf(TINY, name, 12);
-        const grey = (await told(await lettersOf(TINY, name, 12, { x, grey: 0.5 }), before)).join();
-        expect(grey, `${name} ${x}`).toContain(`“${TINY.join(' ')}” has another colour`);
-        for (const [letter, other] of [
-          ['o', 'a'],
-          ['l', 'I'],
-        ]) {
-          const lines = await told(await lettersOf([letter], name, 12, { x }), await lettersOf([other], name, 12));
-          expect(lines, `${name} ${letter} ${x}`).toEqual([`Page 1: “${other}” became “${letter}”`]);
-        }
-      }
-    }
     // As small as it is drawn here, that is seen of letters as unlike as these, and not of an o that is called an a.
     for (const x of [0, 0.33]) {
       const now = await readAs(await lettersOf(['O'], 'tinos-regular', 12, { x }), 'O', 'C');
@@ -358,21 +361,20 @@ describe('one letter or two', () => {
     }
   });
 
-  it('are told with a thin line through them or under them, wherever in a point of the picture it falls', async () => {
-    for (const name of ['tinos-regular', 'arimo-regular']) {
+  it.each(REGULAR.flatMap(name => [3.1, 4, -1.2].map(line => [name, line] as const)))(
+    'are told with a thin line through them or under them, wherever in a point of the picture it falls: %s, %d points up',
+    async (name, line) => {
       const before = await set(name);
       for (const at of [0, 0.17]) {
-        for (const line of [3.1, 4, -1.2]) {
-          for (const isLater of [false, true]) {
-            const lines = await told(await set(name, { at, line, isLater }), before);
-            const struck = lines.filter(said => said.endsWith('was crossed out or underlined')).join();
-            // One that lies on the middle bar of an E draws nothing that was not there.
-            for (const word of ['“I”', '“II”', 'Rent', '“Z”', '11”']) expect(struck, `${name} ${at} ${line} ${isLater}`).toContain(word);
-          }
+        for (const isLater of [false, true]) {
+          const lines = await told(await set(name, { at, line, isLater }), before);
+          const struck = lines.filter(said => said.endsWith('was crossed out or underlined')).join();
+          // One that lies on the middle bar of an E draws nothing that was not there.
+          for (const word of ['“I”', '“II”', 'Rent', '“Z”', '11”']) expect(struck, `${at} ${isLater}`).toContain(word);
         }
       }
-    }
-  });
+    },
+  );
 });
 
 describe('a mark that stands alone in its cell', () => {
@@ -440,7 +442,7 @@ describe('a page as a whole', () => {
     expect(await told(await sized(12, 18), await sized(12))).toEqual(['Page 1: “Lease of the house” is set in another size']);
   });
 
-  it('has no short word called crossed out that is only set in another size, or stands elsewhere', async () => {
+  describe('has no short word called crossed out', () => {
     const SHORT = ['of the for 44 it to be or 7 if', 'on 12 at in as of an we so the', 'to 30 of it he is by no up for'];
     const set = (size: number, by = 0, isLast = false) =>
       pdf([[], []], async (page, i, doc) => {
@@ -448,11 +450,15 @@ describe('a page as a whole', () => {
         for (const [n, text] of SHORT.entries()) if (i === (isLast ? 1 : 0)) page.drawText(text, { x: 40 + by * n, y: 250 - 25 * n + by, size, font });
         page.drawText(`This is page ${i + 1}, and it stays.`, { x: 40, y: 60, size, font });
       });
-    for (const size of [8.5, 9, 10, 11, 13]) expect((await told(await set(size), await set(12))).join()).not.toContain('crossed out');
-    for (const by of [0.17, 0.31, 0.45]) {
+
+    it.each([8.5, 9, 10, 11, 13])('that is only set in another size: %d points', async size => {
+      expect((await told(await set(size), await set(12))).join()).not.toContain('crossed out');
+    });
+
+    it.each([0.17, 0.31, 0.45])('that only stands elsewhere: %d points further', async by => {
       expect(await told(await set(9, by), await set(9))).toEqual([]);
       expect((await told(await set(9, by, true), await set(9))).join()).not.toContain('crossed out');
-    }
+    });
   });
 
   it('is told when its paper has another size, or lies another way, and its words are compared all the same', async () => {
@@ -566,34 +572,45 @@ describe('a page with a redaction', () => {
       return comparedWith(before);
     };
 
-    it.each(KINDS)('has the same words as the other file, wherever in a point of the picture they fall: %s, %d points', async (...kind) => {
-      const before = await sheet(kind, { hasShapes: false });
-      for (const moved of MOVED)
-        expect(await redactedAgainst(await sheet(kind, { hasShapes: false, ...moved }), before), JSON.stringify(moved)).toEqual([REDACTED]);
-    });
-
-    it('has the same photo, shapes and thin lines as the other file, wherever in a point of the picture they fall', async () => {
-      const [kind] = KINDS;
-      const before = await sheet(kind);
-      for (const moved of [{}, ...MOVED]) expect(await redactedAgainst(await sheet(kind, moved), before), JSON.stringify(moved)).toEqual([REDACTED]);
-    });
-
-    it.each([KINDS[0], KINDS[3]])(
-      'is told to have another colour, a line through its words, another type, another photo and one line less: %s, %d points',
-      async (...kind) => {
-        const before = await sheet(kind);
-        const at = { x: 0.17, y: 0.33 };
-        const saidOf = async (look: Look, own = kind) =>
-          (await redactedAgainst(await sheet(own, { ...at, ...look }), before)).filter(line => line !== REDACTED);
-        expect(await saidOf({ grey: 0.5 })).toEqual([`Page 1: “${WORDS.join(' ')}” has another colour`]);
-        const struck = (await saidOf({ line: 0.3 * kind[1] })).filter(line => line.endsWith('was crossed out or underlined')).join();
-        for (const word of ['Costs', 'landlord']) expect(struck).toContain(word);
-        const type = (await saidOf({}, ['cousine-regular', kind[1]])).filter(line => line.endsWith('is drawn in another way, as in another type')).join();
-        for (const word of ['Costs', 'landlord']) expect(type).toContain(word);
-        expect(await saidOf({ photo: photoOf(25) })).toHaveLength(1);
-        expect(await saidOf({ hasRule: false })).toHaveLength(1);
+    it.each(KINDS.flatMap(([name, size]) => MOVED.map(moved => [name, size, moved] as const)))(
+      'has the same words as the other file, wherever in a point of the picture they fall: %s, %d points, %j',
+      async (name, size, moved) => {
+        const before = await sheet([name, size], { hasShapes: false });
+        expect(await redactedAgainst(await sheet([name, size], { hasShapes: false, ...moved }), before)).toEqual([REDACTED]);
       },
     );
+
+    it.each([{}, ...MOVED])('has the same photo, shapes and thin lines as the other file, wherever in a point of the picture they fall: %j', async moved => {
+      const [kind] = KINDS;
+      expect(await redactedAgainst(await sheet(kind, moved), await sheet(kind))).toEqual([REDACTED]);
+    });
+
+    describe.each([KINDS[0], KINDS[3]])('is told to have, in %s of %d points,', (...kind) => {
+      const saidOf = async (look: Look, own = kind) =>
+        (await redactedAgainst(await sheet(own, { x: 0.17, y: 0.33, ...look }), await sheet(kind))).filter(line => line !== REDACTED);
+
+      it('another colour', async () => {
+        expect(await saidOf({ grey: 0.5 })).toEqual([`Page 1: “${WORDS.join(' ')}” has another colour`]);
+      });
+
+      it('a line through its words', async () => {
+        const struck = (await saidOf({ line: 0.3 * kind[1] })).filter(line => line.endsWith('was crossed out or underlined')).join();
+        for (const word of ['Costs', 'landlord']) expect(struck).toContain(word);
+      });
+
+      it('another type', async () => {
+        const type = (await saidOf({}, ['cousine-regular', kind[1]])).filter(line => line.endsWith('is drawn in another way, as in another type')).join();
+        for (const word of ['Costs', 'landlord']) expect(type).toContain(word);
+      });
+
+      it('another photo', async () => {
+        expect(await saidOf({ photo: photoOf(25) })).toHaveLength(1);
+      });
+
+      it('one line less', async () => {
+        expect(await saidOf({ hasRule: false })).toHaveLength(1);
+      });
+    });
   });
 
   it('is compared with what was written over the redaction, which somebody sees', async () => {

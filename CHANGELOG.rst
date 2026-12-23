@@ -19,6 +19,7 @@ What the first run against the live site showed. Nothing in the editor has chang
   moved. The way back to 0.x stays until 1.1.0, in the pipeline of ``v1.0.0``, and no release is deployed while the proxy
   leads to 0.x (``docs/runbooks/first-deploy.md``).
 - The tests of very long lines measure how the work grows with the text, and not its milliseconds.
+- The longest tests of *Compare* are many small ones with the same comparisons, so that a busy machine ends each in time.
 
 1.0.0 (2026-12-23)
 ------------------

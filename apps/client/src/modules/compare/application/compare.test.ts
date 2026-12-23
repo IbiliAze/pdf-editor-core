@@ -112,25 +112,35 @@ group('what is redacted', () => {
 });
 
 group('pages that are pictures', () => {
-  it('compares two scans by how they look, says so, and finds what was changed in one', async () => {
+  group('and are both scans', () => {
     const lines = (days: string): [string, number, number][] => LEASE.map((text, i) => [text.replace('30', days), 40, 50 + i * 18]);
-    const scan = await scanned([{ lines: lines('30') }]);
+    const scan = () => scanned([{ lines: lines('30') }]);
     const NOTE = 'Page 1: This page has no text that can be read, as with a scan. It was compared as a picture only.';
-    expect(await told(scan, scan)).toEqual([NOTE]);
-    const other = await told(scan, await scanned([{ lines: lines('80') }]));
-    expect(other).toHaveLength(2);
-    expect(other[0]).toBe('Page 1: The page looks different at the top');
-    // The sheet lay a little to the side.
-    expect(await told(scan, await scanned([{ lines: lines('30').map(([text, x, y]) => [text, x + 3, y + 2]) }]))).toEqual([NOTE]);
+
+    it('compares them by how they look, and says so', async () => {
+      const bytes = await scan();
+      expect(await told(bytes, bytes)).toEqual([NOTE]);
+    });
+
+    it('finds what was changed in one', async () => {
+      const other = await told(await scan(), await scanned([{ lines: lines('80') }]));
+      expect(other).toHaveLength(2);
+      expect(other[0]).toBe('Page 1: The page looks different at the top');
+    });
+
+    it('says nothing of a sheet that lay a little to the side', async () => {
+      expect(await told(await scan(), await scanned([{ lines: lines('30').map(([text, x, y]) => [text, x + 3, y + 2]) }]))).toEqual([NOTE]);
+    });
   });
 
-  it('compares a scan with the page that it was made of as pictures, and says that it has no text', async () => {
+  it.each([
+    ['30', []],
+    ['60', ['Page 1: The page looks different at the top', 'Page 1: The page looks different in the middle']],
+  ])('compares a scan with the page that it was made of as pictures, and says that it has no text: %s days', async (now, changes) => {
     const lines: [string, number, number][] = Array.from({ length: 8 }, (_, i) => [LEASE[i % 4], 40, 50 + i * 18]);
     const page = (days: string) => pdf([lines.map(([text, x, y]) => [text.replace('30', days), x, 300 - y])]);
     const NOTE = 'Page 1: This page has no text that can be read in the earlier PDF, as with a scan. It was compared as a picture only.';
-    const scan = await scanOf(await page('30'));
-    expect(await told(await page('30'), scan)).toEqual([NOTE]);
-    expect(await told(await page('60'), scan)).toEqual(['Page 1: The page looks different at the top', 'Page 1: The page looks different in the middle', NOTE]);
+    expect(await told(await page(now), await scanOf(await page('30')))).toEqual([...changes, NOTE]);
   });
 });
 
