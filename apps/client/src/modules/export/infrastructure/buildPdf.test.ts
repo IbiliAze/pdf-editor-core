@@ -54,6 +54,7 @@ async function stateFor(bytes: ArrayBuffer): Promise<{ state: ExportState; pages
       formFields: {},
       formValues: {},
       decorations: {},
+      parts: {},
       assets: {},
       fileName: 'fixture',
     },

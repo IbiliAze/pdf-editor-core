@@ -1,21 +1,25 @@
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { extendDocument, type EditorElement } from '../../document';
+import { extendDocument, type DocumentParts, type EditorElement } from '../../document';
 ////////////////////////////////////////////////////////////////////////////////////?TYPES
 import type {
-  BarItem,
   Command,
   Contribution,
+  DownloadField,
   EditSession,
   ElementKind,
   Exporter,
   ExportStep,
+  FootItem,
   Host,
   PageLayer,
+  PageWords,
   PanelDef,
   PanelSection,
   Picturer,
   SessionKind,
   ToolDef,
+  Typing,
+  WelcomeItem,
 } from './contracts';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
@@ -29,10 +33,15 @@ export interface Registry {
   readonly commands: readonly Command[];
   readonly pageLayers: readonly PageLayer[];
   readonly hosts: readonly Host[];
-  readonly barItems: readonly BarItem[];
+  readonly footItems: readonly FootItem[];
+  readonly welcomeItems: readonly WelcomeItem[];
+  readonly downloadFields: readonly DownloadField[];
   readonly exporters: readonly Exporter[];
   readonly exportSteps: readonly ExportStep[];
   readonly picturer: Picturer | null;
+  readonly pageWords: readonly PageWords[];
+  readonly typing: readonly (Typing & { name: string })[];
+  readonly editsIn: (parts: DocumentParts) => number;
 }
 
 const byOrder = (a: { order: number }, b: { order: number }): number => a.order - b.order;
@@ -103,10 +112,20 @@ export const buildRegistry = (contributions: readonly Contribution[]): Registry 
       all(c => c.hosts),
       host => host.name,
     ),
-    barItems: named(
-      'bar items',
-      all(c => c.barItems),
+    footItems: named(
+      'foot items',
+      all(c => c.footItems),
       item => item.name,
+    ).sort(byOrder),
+    welcomeItems: named(
+      'welcome items',
+      all(c => c.welcomeItems),
+      item => item.name,
+    ).sort(byOrder),
+    downloadFields: named(
+      'download fields',
+      all(c => c.downloadFields),
+      field => field.name,
     ).sort(byOrder),
     exporters: named(
       'exporters',
@@ -119,6 +138,13 @@ export const buildRegistry = (contributions: readonly Contribution[]): Registry 
       step => step.name,
     ).sort(byOrder),
     picturer: picturers[0] ?? null,
+    pageWords: named(
+      'page words',
+      all(c => c.pageWords),
+      words => words.name,
+    ),
+    typing: contributions.flatMap(({ name, typing }) => (typing ? [{ name, ...typing }] : [])),
+    editsIn: parts => contributions.reduce((sum, { editsIn }) => sum + (editsIn?.(parts) ?? 0), 0),
   };
 };
 
@@ -129,6 +155,7 @@ export const installContexts = (contributions: readonly Contribution[]): void =>
   current = buildRegistry(contributions);
   extendDocument({
     readers: contributions.flatMap(c => c.pageReaders ?? []),
+    makeWay: contributions.flatMap(({ makeWay }) => (makeWay ? [makeWay] : [])),
     forget: contributions.flatMap(c => (c.onDocumentClosed ? [c.onDocumentClosed] : [])),
   });
 };

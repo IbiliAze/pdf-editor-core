@@ -1,0 +1,105 @@
+/*
+ * The glass (ADR-0009, after megalife-core's): which material a surface takes. Every colour, filter and shadow is a
+ * variable `cssVariables.ts` writes from `glass.ts`, and `global.css` swaps those variables for the transparency levels
+ * and the solid fallbacks, so nothing here names a colour.
+ *
+ * This is the only stylesheet that writes `backdrop-filter`, and it always writes `-webkit-backdrop-filter` beside it:
+ * there is no autoprefixer here, and Safari before 18 knows only the prefixed name (`glass.test.tsx` holds both). Never
+ * render a portal inside one of these with `withinPortal={false}`: an element with a backdrop filter becomes the
+ * containing block of its `position: fixed` children.
+ *
+ * Each selector starts `:root[data-mantine-color-scheme]` so it outranks Mantine's own `[scheme] .m_…` rules whatever
+ * order the stylesheets load in.
+ *
+ * Materials, from most to least see-through:
+ *   surface  the sidebar, the panel beside the document, cards: a tint alone. Nothing passes under them, and a blur beside
+ *            a canvas would be drawn again with every scroll.
+ *   chrome   the top bar, which the pages scroll under. A phone's tab bar is chrome too, as a capsule.
+ *   raised   menus, hints and toasts: a lighter blur.
+ *   overlay  dialogs, over an unblurred backdrop, and a phone's sheets.
+ *
+ * The faintest grey is held at 4.5:1 only on solid surfaces and surface glass. On the others it reads as secondary text
+ * instead, which is held there.
+ */
+
+:root[data-mantine-color-scheme] .surface {
+  background-color: var(--pdf-glass-surface-bg);
+  border: 1px solid var(--pdf-glass-rim);
+  box-shadow: var(--pdf-glass-highlight), var(--pdf-glass-surface-shadow);
+}
+
+:root[data-mantine-color-scheme] :is(.chrome, .raised, .overlay, .capsule) {
+  --pdf-dim: var(--pdf-text-2);
+  --mantine-color-dimmed: var(--pdf-text-2);
+}
+
+:root[data-mantine-color-scheme] .chrome {
+  background-color: var(--pdf-glass-chrome-bg);
+  border: 1px solid var(--pdf-glass-rim);
+  -webkit-backdrop-filter: var(--pdf-glass-chrome-filter);
+  backdrop-filter: var(--pdf-glass-chrome-filter);
+  box-shadow: var(--pdf-glass-highlight), var(--pdf-glass-chrome-shadow);
+}
+
+:root[data-mantine-color-scheme] .raised {
+  --popover-border-color: var(--pdf-glass-rim);
+
+  background-color: var(--pdf-glass-raised-bg);
+  border: 1px solid var(--pdf-glass-rim);
+  box-shadow: var(--pdf-glass-highlight), var(--pdf-glass-raised-shadow);
+  -webkit-backdrop-filter: var(--pdf-glass-raised-filter);
+  backdrop-filter: var(--pdf-glass-raised-filter);
+}
+
+/* A menu item's hover is the design's quiet grey, not Mantine's, which is drawn for an opaque body. */
+:root[data-mantine-color-scheme] .raised :where(.mantine-Menu-item:hover, .mantine-Menu-item[data-hovered]) {
+  --menu-item-hover: var(--pdf-muted);
+}
+
+:root[data-mantine-color-scheme] .overlay {
+  background-color: var(--pdf-glass-overlay-bg);
+  border: 1px solid var(--pdf-glass-rim);
+  box-shadow: var(--pdf-glass-highlight), var(--pdf-glass-overlay-shadow);
+  -webkit-backdrop-filter: var(--pdf-glass-overlay-filter);
+  backdrop-filter: var(--pdf-glass-overlay-filter);
+}
+
+/* A small capsule over a scroller: the phone's tab bar. A blur samples around each point, and at its element's edge
+   there is nothing beyond to sample, so on a capsule this small it streaks the top and the foot and leaves a strip of
+   glass along the middle. Here the blur is a layer reaching 40px past the capsule on every side, clipped back to its
+   round shape, so it samples the page around it and blurs evenly to the edge. The tint, rim and shadow are a layer of
+   their own at the capsule's size, which the clip cannot cut. */
+:root[data-mantine-color-scheme] .capsule {
+  position: relative;
+  isolation: isolate;
+}
+
+:root[data-mantine-color-scheme] .capsule::before {
+  content: '';
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  clip-path: inset(40px round 999px);
+  -webkit-backdrop-filter: var(--pdf-glass-chrome-filter);
+  backdrop-filter: var(--pdf-glass-chrome-filter);
+  pointer-events: none;
+}
+
+:root[data-mantine-color-scheme] .capsule::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--pdf-glass-rim);
+  border-radius: inherit;
+  background-color: var(--pdf-glass-chrome-bg);
+  box-shadow: var(--pdf-glass-highlight), var(--pdf-glass-chrome-shadow);
+  pointer-events: none;
+}
+
+/* A blurred pane inside another samples only its parent, which is already blurred: drop the second blur. The same
+   prefix as the materials, so this rule outranks them. */
+:root[data-mantine-color-scheme] :is(.chrome, .raised, .overlay) :is(.chrome, .raised, .overlay) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

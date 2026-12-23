@@ -32,11 +32,15 @@ describe('text that was changed', () => {
 
   it('shows the type the document set it in, until it was given another', () => {
     editor.set({ selectedIds: [1] });
-    expect(shown()).toEqual({ ...TINOS, size: 12, color: '#222222' });
+    expect(shown()).toEqual({ ...TINOS, size: 11.7, color: '#222222' });
     editor.set({ selectedIds: [2] });
-    expect(shown()).toEqual({ ...TINOS, size: 9, color: '#222222' });
+    expect(shown()).toEqual({ ...TINOS, size: 9.2, color: '#222222' });
     openDocument.set({ elements: [edit, { ...blockEdit, size: 30, font: { family: 'Lato', bold: true, italic: false } } as never] });
     expect(shown()).toMatchObject({ family: 'Lato', size: 30 });
+    openDocument.set({ elements: [edit, { ...blockEdit, size: 10.5 } as never] });
+    expect(shown().size).toBe(10.5);
+    openDocument.set({ elements: [edit, { ...blockEdit, size: 11.9552 } as never] });
+    expect(shown().size).toBe(12);
   });
 
   it('keeps the family it was set in when it is only made bold, whatever the next text is set in', () => {

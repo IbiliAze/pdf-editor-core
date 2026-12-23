@@ -1,0 +1,74 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.words {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.words strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--pdf-text-2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Where else a view leads, and the pages that say what an account means. */
+.ways,
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+
+.way {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--pdf-brand-ink);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+
+  @mixin hover {
+    text-decoration: underline;
+  }
+}
+
+.legal {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--pdf-hairline);
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+}
+
+.legal a {
+  color: inherit;
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  .way,
+  .legal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

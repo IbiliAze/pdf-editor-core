@@ -5,7 +5,7 @@ import type { ExportState } from '../../workspace';
 
 /** The open document as it is now, for a file to be written from. */
 export const exportStateOf = (): ExportState => {
-  const { sources, pages, elements, pageText, formFields, formValues, decorations, assets, fileName } = openDocument.get();
+  const { sources, pages, elements, pageText, formFields, formValues, decorations, parts, assets, fileName } = openDocument.get();
   return {
     sources,
     pages,
@@ -15,6 +15,7 @@ export const exportStateOf = (): ExportState => {
     formFields,
     formValues,
     decorations,
+    parts,
     assets,
     fileName,
   };

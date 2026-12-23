@@ -1,0 +1,54 @@
+/* Over everything on the page, so that a press goes to the frame and not to a field or a drawing under it. */
+.layer {
+  z-index: 13;
+  inset: 0;
+  overflow: hidden;
+}
+
+/*
+ * What will be hidden is darkened: the shadow of the frame reaches over all of the page and is cut off at its edge. The
+ * colour is the darkest of the marks, thin enough to read what is under it.
+ */
+.frame {
+  position: absolute;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--pdf-mark-redaction) 45%, transparent);
+  outline: 1.5px solid var(--pdf-mark-selection);
+  cursor: move;
+}
+
+.handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 2px solid var(--pdf-mark-handle-rim);
+  border-radius: 50%;
+  corner-shape: round;
+  background-color: var(--pdf-mark-selection);
+  box-shadow: var(--pdf-shadow-sm);
+  touch-action: none;
+}
+
+/* Small to look at, and large enough for a finger. */
+.handle::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+
+.handle:is([data-grip='nw'], [data-grip='se']) {
+  cursor: nwse-resize;
+}
+
+.handle:is([data-grip='ne'], [data-grip='sw']) {
+  cursor: nesw-resize;
+}
+
+.handle:is([data-grip='n'], [data-grip='s']) {
+  cursor: ns-resize;
+}
+
+.handle:is([data-grip='e'], [data-grip='w']) {
+  cursor: ew-resize;
+}

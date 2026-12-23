@@ -31,16 +31,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'cobertura'],
       include: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
-      exclude: [
-        '**/*.d.ts',
-        '**/*.test.{ts,tsx}',
-        'src/test/**',
-        // The old look, moved here as it was so that the engine could be checked under it. Phase 4 of the rebuild writes
-        // it anew, with its tests, and takes these three lines out (docs/plans/PLAN-megalife-structure-STATUS.md).
-        'src/modules/*/presentation/**',
-        'src/components/**',
-        'app/**',
-      ],
+      exclude: ['**/*.d.ts', '**/*.test.{ts,tsx}', 'src/test/**'],
       thresholds: { lines: 95, statements: 95, functions: 95, branches: 95 },
     },
   },

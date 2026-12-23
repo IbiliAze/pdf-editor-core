@@ -1,0 +1,11 @@
+.sheet {
+  overflow: hidden;
+  background-color: var(--pdf-mark-page);
+  box-shadow: var(--pdf-shadow-sm);
+}
+
+.sheet img {
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}

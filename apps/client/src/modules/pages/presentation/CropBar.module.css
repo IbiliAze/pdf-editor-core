@@ -1,0 +1,30 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--mantine-radius-lg);
+  pointer-events: auto;
+}
+
+.size {
+  margin-inline-end: 6px;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    animation: bar-in var(--pdf-dur-arrive) var(--pdf-ease-out);
+  }
+
+  @keyframes bar-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

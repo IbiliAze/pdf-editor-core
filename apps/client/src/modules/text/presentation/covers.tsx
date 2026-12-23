@@ -1,10 +1,13 @@
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { cssFontFor, measureText, type TextBlock } from '../../document';
+import { cssFontFor, measureText } from '../../document';
 import { useEditor, type RenderCtx } from '../../workspace';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import type { BlockEditElement, EditElement } from '../domain/edits';
+//////////////////////////////////////////////////////////////////////////////////??STYLES
+import classes from './text.module.css';
 //////////////////////////////////////////////////////////////////////////////??COMPONENTS
 import { frameBoxStyle } from './frame';
+import { rowsOf } from './rows';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 const PAD = 1;
@@ -25,7 +28,8 @@ export function EditCover({ el, ctx }: { el: EditElement; ctx: RenderCtx }) {
 
   return (
     <div
-      className={`edit-cover${ctx.selected ? ' selected' : ''}`}
+      className={classes.lineCover}
+      data-selected={ctx.selected || undefined}
       onPointerDown={e => ctx.on.pointerDown(e, el)}
       onDoubleClick={e => ctx.on.doubleClick(e, el)}
       style={{
@@ -57,14 +61,15 @@ export function BlockEditCover({ el, ctx }: { el: BlockEditElement; ctx: RenderC
   const font = el.font ?? block.font;
   const size = el.size ?? block.fontHeight;
   const pitch = el.pitch ?? block.pitch;
-  const rows = Math.max(block.lineIds.length, estimateRows(el.text, block, size));
+  const rows = Math.max(block.lineIds.length, rowsOf(el.text, block.width, size, font));
   const height = Math.max(block.height, rows * pitch);
   const first = ctx.linesById[block.lineIds[0]];
   const above = first ? first.baseline - first.top : size * 0.8;
 
   return (
     <div
-      className={`block-cover${ctx.selected ? ' selected' : ''}`}
+      className={classes.blockCover}
+      data-selected={ctx.selected || undefined}
       onPointerDown={e => ctx.on.pointerDown(e, el)}
       onDoubleClick={e => ctx.on.doubleClick(e, el)}
       style={{
@@ -91,9 +96,4 @@ export function BlockEditCover({ el, ctx }: { el: BlockEditElement; ctx: RenderC
       </div>
     </div>
   );
-}
-
-function estimateRows(text: string, block: TextBlock, size: number): number {
-  const width = measureText(text, size, block.font);
-  return Math.max(1, Math.ceil(width / Math.max(1, block.width)));
 }

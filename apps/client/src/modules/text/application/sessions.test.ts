@@ -23,12 +23,15 @@ const PAGE = [
   },
 ];
 
+/** All of the page. */
+const SHOWN = { x: 0, y: 0, w: 400, h: 300 };
+
 const text = () => openDocument.get().pageText[openDocument.get().pages[0].id];
 const line = (start: string): Line => text().lines.find(candidate => candidate.text.startsWith(start))!;
 const session = () => editor.get().session as { text: string; caret?: number; bg: string; color: string; kind: string };
 /** Opens a line, types this in place of it and leaves it. */
 const retype = (start: string, next: string): void => {
-  openLine(line(start), null, 400);
+  openLine(line(start), null, SHOWN);
   updateSessionText(next);
   commitSession();
 };
@@ -62,7 +65,7 @@ describe('changing a line', () => {
   it('changes the same edit the second time, and takes it away when the first words are back', () => {
     retype('Quarterly', 'Annual report');
     const [{ id }] = elements();
-    openLine(line('Quarterly'), null, 400);
+    openLine(line('Quarterly'), null, SHOWN);
     expect(session().text).toBe('Annual report');
     updateSessionText('Yearly report');
     commitSession();
@@ -72,7 +75,7 @@ describe('changing a line', () => {
   });
 
   it('keeps a new font, size or colour with it, and what is not new is left to the document', () => {
-    openLine(line('Quarterly'), null, 400);
+    openLine(line('Quarterly'), null, SHOWN);
     applyStyle({ family: 'Lato', bold: true, size: 30, color: '#ff0000' });
     commitSession();
     expect(elements()).toMatchObject([{ font: { family: 'Lato', bold: true, italic: false }, size: 30, color: '#ff0000', keep: 0 }]);
@@ -83,7 +86,7 @@ describe('changing a line', () => {
   });
 
   it('can be given up', () => {
-    openLine(line('Quarterly'), null, 400);
+    openLine(line('Quarterly'), null, SHOWN);
     updateSessionText('Nonsense');
     cancelSession();
     updateSessionText('More nonsense');
@@ -92,7 +95,7 @@ describe('changing a line', () => {
   });
 
   it('ends without a trace when its page is gone', () => {
-    openLine(line('Quarterly'), null, 400);
+    openLine(line('Quarterly'), null, SHOWN);
     updateSessionText('Nonsense');
     openDocument.set({ pageText: {} });
     commitSession();
@@ -101,6 +104,22 @@ describe('changing a line', () => {
 });
 
 describe('opening a line', () => {
+  it('takes its colours from where it is in the window of a page that was cropped', () => {
+    const { x, top, width, height } = line('Quarterly');
+    const shown = { x: x - 10, y: top - 10, w: 200, h: 100 };
+    const canvas = canvasOf(400, 200);
+    const ctx = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 400, 200);
+    // Under the line and a little around it. Read as the whole page, the canvas would have white there.
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(10, 10, (width + 10) * 2, (height + 10) * 2);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(30, 30, width, height);
+    openLine(line('Quarterly'), canvas, shown);
+    expect(session()).toMatchObject({ bg: '#fef3c7', color: '#1e3a8a' });
+  });
+
   it('takes its colours from the page', () => {
     const canvas = canvasOf(800, 600);
     const ctx = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
@@ -109,27 +128,27 @@ describe('opening a line', () => {
     ctx.fillStyle = '#1e3a8a';
     const { x, top, width, height } = line('Quarterly');
     ctx.fillRect(x * 2 + 10, top * 2 + 10, width, height);
-    openLine(line('Quarterly'), canvas, 400);
+    openLine(line('Quarterly'), canvas, SHOWN);
     expect(session()).toMatchObject({ bg: '#fef3c7', color: '#1e3a8a' });
   });
 
   it('puts the caret where the line was pressed', () => {
     const at = (offset: number): number | undefined => {
-      startLineEdit(line('Quarterly'), null, 400, line('Quarterly').x + offset);
+      startLineEdit(line('Quarterly'), null, SHOWN, line('Quarterly').x + offset);
       return session().caret;
     };
     expect(at(-5)).toBe(0);
     expect(at(line('Quarterly').width / 2)).toBeGreaterThan(5);
     expect(at(line('Quarterly').width / 2)).toBeLessThan(11);
     expect(at(5000)).toBe('Quarterly report'.length);
-    startLineEdit(line('Quarterly'), null, 400);
+    startLineEdit(line('Quarterly'), null, SHOWN);
     expect(session().caret).toBeUndefined();
   });
 
   it('keeps what was typed in the line before', () => {
-    openLine(line('Quarterly'), null, 400);
+    openLine(line('Quarterly'), null, SHOWN);
     updateSessionText('Annual report');
-    openLine(line('The first'), null, 400);
+    openLine(line('The first'), null, SHOWN);
     expect(elements()).toMatchObject([{ text: 'Annual report' }]);
   });
 });
@@ -137,7 +156,7 @@ describe('opening a line', () => {
 describe('changing a paragraph', () => {
   const open = (): void => {
     editor.set({ tool: 'editpara' });
-    openLine(line('with a'), null, 400);
+    openLine(line('with a'), null, SHOWN);
   };
 
   it('opens all of its lines as one text', () => {
@@ -150,7 +169,7 @@ describe('changing a paragraph', () => {
 
   it('opens a line by itself when it belongs to no paragraph', () => {
     editor.set({ tool: 'editpara' });
-    openLine(line('Quarterly'), null, 400);
+    openLine(line('Quarterly'), null, SHOWN);
     expect(session().kind).toBe('line');
   });
 
@@ -188,7 +207,7 @@ describe('changing a paragraph', () => {
     ctx.fillStyle = '#dcfce7';
     ctx.fillRect(0, 0, 400, 300);
     editor.set({ tool: 'editpara' });
-    openLine(line('with a'), canvas, 400);
+    openLine(line('with a'), canvas, SHOWN);
     expect(session()).toMatchObject({ bg: '#dcfce7', color: '#111827' });
   });
 
@@ -218,7 +237,7 @@ describe('a press on something added, with a text tool in hand', () => {
 
   it('opens a changed paragraph again', () => {
     editor.set({ tool: 'editpara' });
-    openLine(line('with a'), null, 400);
+    openLine(line('with a'), null, SHOWN);
     updateSessionText('Shorter.');
     commitSession();
     press(elements()[0]);

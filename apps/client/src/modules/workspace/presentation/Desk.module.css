@@ -1,0 +1,67 @@
+/*
+ * The pages scroll on under the top bar, so what is brought into view stops below it: the scroll padding is the bar and
+ * the space around it. At the sides it is the gutter, or a page that is wider than the desk for a moment, while it is being
+ * fitted, would leave the desk scrolled by that much.
+ */
+.desk {
+  --desk-top: calc(var(--pdf-topbar) + 2 * var(--pdf-inset));
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: safe center;
+  gap: 26px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: calc(var(--desk-top) + 10px) 24px 40px;
+  overflow: auto;
+  scroll-padding: var(--desk-top) 24px 40px;
+  scrollbar-color: var(--pdf-dim) transparent;
+}
+
+/* It scrolls before anything in it is made lower (`theme/scrolling.test.ts`). */
+:where(.desk > *) {
+  flex: none;
+}
+
+/* It reaches the edge of the window, so its ring is drawn inside. */
+.desk:focus-visible {
+  outline-offset: -2px;
+}
+
+.desk[data-empty] {
+  padding-block: 24px;
+}
+
+.loading {
+  position: sticky;
+  z-index: 5;
+  top: 8px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  margin-block: auto;
+  padding: 12px 20px 12px 16px;
+  border-radius: 999px;
+  corner-shape: round;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+/* On a phone the bar stands above the desk and not over it, and the tab bar and a sheet lie over its foot. */
+@mixin smaller-than $mantine-breakpoint-md {
+  .desk {
+    --desk-top: 0px;
+    --desk-foot: calc(var(--pdf-tabbar-foot) + var(--pdf-tabbar) + 24px);
+
+    gap: 20px;
+    padding: 14px 12px var(--desk-foot);
+    scroll-padding: 8px 12px var(--desk-foot);
+  }
+
+  .desk[data-sheet] {
+    --desk-foot: calc(52dvh + var(--pdf-tabbar-foot) + var(--pdf-tabbar) + 24px);
+  }
+}

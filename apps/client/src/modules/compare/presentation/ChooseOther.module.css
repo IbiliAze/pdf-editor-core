@@ -1,0 +1,53 @@
+.desk {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background-color: var(--pdf-ground);
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 34rem;
+  margin: auto;
+  padding: 44px 28px 36px;
+  border: 2px dashed var(--pdf-edge);
+  border-radius: var(--mantine-radius-lg);
+  background-color: var(--pdf-raised);
+  text-align: center;
+}
+
+.drop[data-over] {
+  border-color: var(--pdf-brand-fill);
+  background-color: var(--pdf-brand-wash);
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.lead,
+.quiet {
+  max-width: 27rem;
+  margin: 0;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.quiet {
+  font-size: var(--mantine-font-size-xs);
+}

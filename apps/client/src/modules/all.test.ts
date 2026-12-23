@@ -8,7 +8,8 @@ import { buildRegistry } from './workspace/application/registry';
  * it to another place, changes this list, which is the one place where that can be seen at a glance.
  */
 describe('what the contexts bring', () => {
-  const { contexts, kinds, sessions, tools, panels, sections, pageLayers, hosts, barItems, exporters, exportSteps, picturer } = buildRegistry(CONTEXTS);
+  const { contexts, kinds, sessions, tools, panels, sections, pageLayers, hosts, footItems, welcomeItems, downloadFields, exporters, exportSteps, picturer } =
+    buildRegistry(CONTEXTS);
   const ids = (items: readonly { id: string }[]) => items.map(({ id }) => id);
   const names = (items: readonly { name: string }[]) => items.map(({ name }) => name);
 
@@ -22,11 +23,13 @@ describe('what the contexts bring', () => {
       sections: sections.map(({ panel, name }) => `${panel}/${name}`),
       pageLayers: names(pageLayers),
       hosts: names(hosts),
-      barItems: names(barItems),
+      footItems: names(footItems),
+      welcomeItems: names(welcomeItems),
+      downloadFields: names(downloadFields),
       exporters: ids(exporters),
     }).toEqual({
-      contexts: ['workspace', 'pages', 'text', 'markup', 'forms', 'redaction', 'decorations', 'search', 'export', 'account'],
-      elements: ['edit', 'blockedit', 'text', 'whiteout', 'highlight', 'path', 'shape', 'image', 'note', 'link', 'redact'],
+      contexts: ['workspace', 'pages', 'outline', 'text', 'markup', 'review', 'forms', 'redaction', 'decorations', 'details', 'recognition', 'search', 'export', 'convert', 'compare', 'account', 'library'],
+      elements: ['edit', 'blockedit', 'text', 'whiteout', 'highlight', 'linemark', 'path', 'shape', 'image', 'note', 'link', 'stamp', 'measure', 'field', 'redact'],
       sessions: ['line', 'block', 'element'],
       tools: [
         'select',
@@ -35,8 +38,13 @@ describe('what the contexts bring', () => {
         'text',
         'image',
         'signature',
+        'stamp',
+        'field',
+        'redact',
         'whiteout',
         'highlight',
+        'underline',
+        'strikeout',
         'pen',
         'note',
         'link',
@@ -44,22 +52,37 @@ describe('what the contexts bring', () => {
         'ellipse',
         'line',
         'arrow',
-        'redact',
+        'crop',
+        'measure',
       ],
-      panels: ['pages', 'search', 'document'],
-      sections: ['document/form-fields', 'document/decorations'],
-      pageLayers: ['forms', 'matches', 'decorations', 'text'],
-      hosts: ['signature', 'link', 'export-dialog', 'download-done', 'account-gate', 'account-dialog'],
-      barItems: ['account'],
-      exporters: ['pdf'],
+      panels: ['pages', 'style', 'search', 'comments', 'document'],
+      sections: ['pages/bookmarks', 'style/field', 'document/form-fields', 'document/decorations', 'document/recognised', 'document/details', 'document/compare'],
+      pageLayers: ['forms', 'matches', 'comments', 'decorations', 'text', 'crop'],
+      hosts: ['split', 'crop-bar', 'crop-dialog', 'signature', 'link', 'stamp', 'measure', 'field-kinds', 'recognise-dialog', 'recognising', 'export-dialog', 'download-progress', 'download-done', 'comparison', 'account-gate', 'account-dialog', 'library'],
+      footItems: ['recent-documents', 'account'],
+      welcomeItems: ['recent-documents'],
+      downloadFields: ['resolution', 'bookmarks', 'comments', 'flatten', 'sheets', 'smaller', 'password'],
+      exporters: ['pdf', 'png', 'jpeg', 'text', 'markdown', 'csv'],
     });
     expect(picturer).not.toBeNull();
   });
 
   it('writes the answers of a form before anything is drawn over them, and locks the file last', () => {
     expect(exportSteps.map(({ at, name }) => `${at}: ${name}`)).toEqual([
+      'prepare: left-out-comments',
+      'beforeDrawing: answers-for-sheets',
+      'onPage: recognised',
       'beforeDrawing: form',
       'onPage: decorations',
+      'finalize: new-fields',
+      'finalize: comments',
+      'finalize: crop',
+      'postSave: sheets',
+      'finalize: marks-on-sheets',
+      'finalize: cropped',
+      'finalize: outline',
+      'postSave: smaller',
+      'finalize: details',
       'finalize: producer',
       'postSave: password',
     ]);
@@ -67,7 +90,7 @@ describe('what the contexts bring', () => {
 
   it('draws what covers before what lies on top', () => {
     const layer = (type: string) => kinds.get(type)?.layer ?? 0;
-    const order = ['redact', 'whiteout', 'edit', 'highlight', 'text', 'image', 'shape', 'path', 'note'];
+    const order = ['redact', 'whiteout', 'edit', 'highlight', 'text', 'image', 'shape', 'path', 'stamp', 'measure', 'note'];
     expect(order.map(layer)).toEqual(order.map(layer).sort((a, b) => a - b));
   });
 });

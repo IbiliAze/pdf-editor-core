@@ -1,0 +1,118 @@
+/* What is said about a place on a page. The marks are the document's; the paper and the buttons are the editor's own, and follow the theme. */
+
+.paper {
+  z-index: 30;
+  padding: 8px 10px;
+  border-radius: var(--mantine-radius-md);
+  color: var(--pdf-text);
+}
+
+.paper textarea {
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.name {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--pdf-hairline);
+  color: var(--pdf-text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.name input {
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--pdf-edge);
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.name p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--pdf-text-2);
+  font-size: 11.5px;
+}
+
+.tag {
+  z-index: 13;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  corner-shape: round;
+  transform: translateX(-100%);
+  color: var(--pdf-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* In the document's colours, because it is on the page. */
+.badge {
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  width: var(--badge);
+  height: var(--badge);
+  /* Over the end of what is marked, and hardly on it. */
+  margin: calc(-0.8 * var(--badge)) 0 0 calc(-0.2 * var(--badge));
+  padding: 0;
+  border: 1px solid var(--pdf-mark-page);
+  border-radius: 50%;
+  corner-shape: round;
+  background-color: var(--pdf-mark-block);
+  color: var(--pdf-mark-page);
+  cursor: pointer;
+}
+
+/* It is not in the way of a tool that draws. */
+.badge:not([data-idle]) {
+  pointer-events: none;
+}
+
+/* Small to look at, and large enough for a finger. */
+.tag::after,
+.badge::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+
+/* As with every other field: with smaller type, iOS makes the page larger when one gets the focus. */
+@mixin smaller-than $mantine-breakpoint-md {
+  .paper textarea,
+  .name input {
+    font-size: 16px;
+  }
+
+  .name input {
+    height: 40px;
+  }
+}

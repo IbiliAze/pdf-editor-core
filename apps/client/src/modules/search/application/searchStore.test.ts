@@ -4,7 +4,8 @@ import { showMatches, useSearch } from './searchStore';
 import type { Match } from '../domain/match';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
-const match = (lineId: string, start = 0): Match => ({ pageId: 'p', lineId, start, end: start + 1, rect: { x: 0, y: 0, w: 1, h: 1 }, angle: 0, text: 'a' });
+const BOX = { x: 0, y: 0, w: 1, h: 1 };
+const match = (lineId: string, start = 0): Match => ({ pageId: 'p', lineId, start, end: start + 1, rect: BOX, cover: BOX, angle: 0, text: 'a' });
 const index = () => useSearch.getState().index;
 
 describe('what was found', () => {

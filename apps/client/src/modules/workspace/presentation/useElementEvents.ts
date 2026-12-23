@@ -16,8 +16,9 @@ export const useElementEvents = (page: Page, canvasRef: RefObject<HTMLCanvasElem
     () => ({
       pointerDown: (event, el) => {
         const { tool, selectedIds } = editor.get();
-        if (toolById(tool)?.behaviour?.elementPointerDown?.(el, { page, canvas: canvasRef.current, event })) return;
-        if (tool !== 'select') return;
+        const behaviour = toolById(tool)?.behaviour;
+        if (behaviour?.elementPointerDown?.(el, { page, canvas: canvasRef.current, event })) return;
+        if (tool !== 'select' && !behaviour?.arranges?.includes(el.type)) return;
         event.stopPropagation();
         const already = selectedIds.includes(el.id);
         const additive = event.shiftKey || event.metaKey || event.ctrlKey;

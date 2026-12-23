@@ -1,0 +1,24 @@
+.swatches {
+  display: flex;
+  gap: 10px;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--pdf-edge);
+  border-radius: 50%;
+  corner-shape: round;
+  cursor: pointer;
+}
+
+.swatch[aria-pressed='true'] {
+  outline: 2px solid var(--pdf-text);
+  outline-offset: 2px;
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--pdf-focus);
+  outline-offset: 2px;
+}

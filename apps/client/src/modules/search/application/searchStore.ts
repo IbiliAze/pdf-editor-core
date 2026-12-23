@@ -1,5 +1,7 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
 import { create } from 'zustand';
+////////////////////////////////////////////////////////////////////////////////??CONTEXTS
+import { editor } from '../../workspace';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import type { Match } from '../domain/match';
 ////////////////////////////////////////////////////////////////////////////////////////??
@@ -10,10 +12,24 @@ interface Search {
   index: number;
   /** What they were found with: the words, and how they had to match. */
   asked: string;
+  /** How often one of them was asked for. Each time it is brought into view, also when it is looked at already. */
+  looks: number;
+  /** How often Find was asked for. Each time, the field for the words takes the focus. */
+  calls: number;
 }
 
 /** Every place where the words were found. */
-export const useSearch = create<Search>()(() => ({ matches: [], index: 0, asked: '' }));
+export const useSearch = create<Search>()(() => ({ matches: [], index: 0, asked: '', looks: 0, calls: 0 }));
+
+export const askForWords = (): void => useSearch.setState(({ calls }) => ({ calls: calls + 1 }));
+
+/** Brings one of them into view, by its place among them. */
+export const lookAt = (index: number): void => {
+  const match = useSearch.getState().matches.at(index);
+  if (!match) return;
+  useSearch.setState(({ looks }) => ({ index, looks: looks + 1 }));
+  editor.get().showPage(match.pageId);
+};
 
 const isSame = (a: Match, b: Match): boolean => a.lineId === b.lineId && a.start === b.start;
 

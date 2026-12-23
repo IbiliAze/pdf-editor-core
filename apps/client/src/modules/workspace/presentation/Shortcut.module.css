@@ -1,0 +1,12 @@
+.keys {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+}
+
+/* Without a mouse there is mostly no keyboard either. */
+@media (hover: none) {
+  .keys {
+    display: none;
+  }
+}

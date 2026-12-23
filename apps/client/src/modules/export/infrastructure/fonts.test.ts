@@ -63,6 +63,13 @@ describe('sanitizeForFont', () => {
     expect(sanitizeForFont('Καλημέρα κόσμε', font)).toBe('Καλημέρα κόσμε');
   });
 
+  it('drops what a font that comes along has no glyph for, which would be an empty box', async () => {
+    const doc = await PDFDocument.create();
+    doc.registerFontkit(fontkit);
+    const font = await doc.embedFont(read('arimo-regular.ttf'), { subset: true });
+    expect(sanitizeForFont('Tea\t茶, 日本', font)).toBe('Tea , ');
+  });
+
   it('turns paragraph separators into newlines', async () => {
     const doc = await PDFDocument.create();
     const helv = await doc.embedFont(StandardFonts.Helvetica);

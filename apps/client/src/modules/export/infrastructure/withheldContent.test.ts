@@ -8,8 +8,10 @@
 import { PDFDocument, PDFName, PDFString, StandardFonts, type PDFFont, type PDFPage, type PDFRef } from 'pdf-lib';
 ////////////////////////////////////////////////////////////////////////////////////??TEST
 import { bufferOf, contains, element as el, exportStateFor as stateFor, formField as field, PIXEL } from '../../../test/pdfs';
+import { installEngine } from '../../../test/engine';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
 import type { FormValue, Line } from '../../document';
+import { openSource } from '../../document/infrastructure/openSource';
 import { unlockRestricted } from '../../document/infrastructure/unlock';
 import { installContexts, type Picturer } from '../../workspace';
 import { CONTEXTS } from '../../all';
@@ -124,10 +126,14 @@ describe('redaction leaves nothing of the redacted page behind', () => {
       Contents: PDFString.of('REPLYWORD'),
       IRT: note,
     });
-    const out = await buildPdf(await stateFor(doc, { elements: [redact()] }));
-    expect(contains(out, 'NOTESECRET')).toBe(false);
-    expect(contains(out, 'SECRETWORD')).toBe(false);
-    expect(contains(out, 'REPLYWORD')).toBe(true);
+    const state = await stateFor(doc, { elements: [redact()] });
+    const asked = await buildPdf(state, { comments: 'all' });
+    expect(contains(asked, 'NOTESECRET')).toBe(false);
+    expect(contains(asked, 'SECRETWORD')).toBe(false);
+    expect(contains(asked, 'REPLYWORD')).toBe(true);
+    // The words of a comment may be the redacted ones wherever it is, so none of the original's goes along unasked.
+    const out = await buildPdf(state);
+    for (const word of ['NOTESECRET', 'SECRETWORD', 'REPLYWORD']) expect(contains(out, word)).toBe(false);
   });
 
   it('drops resources the other pages share but never use', async () => {
@@ -367,9 +373,23 @@ describe('a file that is encrypted only to restrict it', () => {
     for (const word of ['PUBLICWORD', 'SECRETWORD']) {
       doc.addPage([600, 800]).drawText(word, { x: 50, y: 700, size: 14, font });
     }
+    doc.setTitle('The lease');
+    doc.setAuthor('Alex Morgan');
     doc.encrypt({ ownerPassword: 'owner', userPassword });
     return bufferOf(await doc.save());
   };
+
+  it.each([
+    ['restricted', ''],
+    ['locked', 'secret'],
+  ])('keeps its title and its author when it was %s', async (_how, password) => {
+    installEngine();
+    const locked = await restricted(password);
+    const { source } = await openSource(new File([locked], 'lease.pdf'), password || undefined);
+    const { PDFDocument: Plain } = await import('pdf-lib');
+    const open = await Plain.load(source.bytes, { updateMetadata: false });
+    expect([open.getTitle(), open.getAuthor()]).toEqual(['The lease', 'Alex Morgan']);
+  });
 
   it('is decrypted on opening, so it can be redacted and its pages copied', async () => {
     const unlocked = await unlockRestricted(await restricted(''));

@@ -1,0 +1,101 @@
+.bar {
+  position: absolute;
+  z-index: 20;
+  top: var(--pdf-inset);
+  inset-inline: var(--pdf-inset);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: var(--pdf-topbar);
+  padding-inline: 10px;
+  border-radius: var(--mantine-radius-lg);
+}
+
+.document {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.name {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--pdf-text);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.counts {
+  flex: none;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.group {
+  display: flex;
+  flex: none;
+}
+
+:root[data-mantine-color-scheme] :is(.open, .commands) {
+  flex: none;
+  color: var(--pdf-text-2);
+
+  @mixin hover {
+    background-color: var(--pdf-muted);
+    color: var(--pdf-text);
+  }
+}
+
+.download {
+  flex: none;
+}
+
+/*
+ * How wide the bar is depends on the sidebar as well, which can be folded. Where there is little room the document's name
+ * needs it more than a button does, so of that only the icon is left.
+ */
+.bar:not(.narrow) {
+  container-type: inline-size;
+}
+
+@container (max-width: 880px) {
+  .commandsLabel,
+  .commandsSection[data-position='right'] {
+    display: none;
+  }
+
+  .commandsSection[data-position='left'] {
+    margin: 0;
+  }
+}
+
+/* On a phone it reaches from edge to edge, up behind the status bar. */
+.narrow {
+  position: relative;
+  top: 0;
+  inset-inline: 0;
+  flex: none;
+  height: calc(var(--pdf-topbar) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) calc(10px + env(safe-area-inset-right, 0px)) 0 calc(14px + env(safe-area-inset-left, 0px));
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+
+.narrow .document {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.narrow .name {
+  max-width: 100%;
+}

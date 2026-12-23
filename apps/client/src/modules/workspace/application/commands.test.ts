@@ -8,7 +8,7 @@ import { openDocument } from '../../document';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
 import { commandFor, runCommand } from './commands';
 import { editor } from './editorStore';
-import { registry } from './registry';
+import { installContexts, registry } from './registry';
 import { startTask } from './tasks';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
@@ -86,13 +86,51 @@ describe('what somebody came to do', () => {
     sign: { tool: 'signature' },
     redact: { tool: 'redact' },
     merge: { panel: 'pages' },
+    compress: {},
+    convert: {},
+    ocr: {},
+    compare: {},
+    comment: { panel: 'comments' },
+    'create-form': { tool: 'field' },
+    crop: { tool: 'crop' },
   };
+
+  it('is each done by something, but for a form, whose fields are there to be filled in', () => {
+    const { tools, panels, commands } = registry();
+    const done = new Set([...tools, ...panels, ...commands].map(({ task }) => task));
+    expect(TASKS.filter(task => !done.has(task))).toEqual(['fill-form']);
+  });
 
   it.each(TASKS)('puts what does it in hand: %s', task => {
     editorWith([], blankPages(1));
     editor.set({ tool: 'select' });
     startTask(task);
     expect(editor.get()).toMatchObject({ tool: 'select', panel: null, ...OPENS[task] });
+  });
+
+  describe('that a command does', () => {
+    const run = vi.fn();
+    const needing = (enabled?: () => boolean) => {
+      editorWith([], []);
+      run.mockClear();
+      installContexts([{ name: 'test', commands: [{ id: 'shrink', label: 'Shrink', task: 'merge', enabled, run }] }]);
+    };
+
+    it('is done at once when nothing is needed for it', () => {
+      needing();
+      startTask('merge');
+      expect(run).toHaveBeenCalledOnce();
+    });
+
+    it('waits for the document that it needs, and is done once', () => {
+      needing(() => openDocument.get().pages.length > 0);
+      startTask('merge');
+      openDocument.set({ fileName: 'not yet' });
+      expect(run).not.toHaveBeenCalled();
+      openDocument.set({ pages: blankPages(1) });
+      openDocument.set({ pages: blankPages(2) });
+      expect(run).toHaveBeenCalledOnce();
+    });
   });
 });
 
@@ -105,13 +143,11 @@ describe('the editor', () => {
     expect(editor.get()).toMatchObject({ tool: 'pen', selectedIds: [], liveDraw: null, marquee: null });
   });
 
-  it('opens a panel and closes it again', () => {
-    editor.get().togglePanel('pages');
-    expect(editor.get().panel).toBe('pages');
-    editor.get().togglePanel('search');
-    expect(editor.get().panel).toBe('search');
-    editor.get().togglePanel('search');
-    expect(editor.get().panel).toBeNull();
+  it('remembers which panel was open last, for when they are shown again', () => {
+    editor.get().openPanel('pages');
+    editor.get().openPanel('search');
+    editor.get().openPanel(null);
+    expect(editor.get()).toMatchObject({ panel: null, lastPanel: 'search' });
   });
 
   it('stops fitting the page to the window once somebody zooms', () => {

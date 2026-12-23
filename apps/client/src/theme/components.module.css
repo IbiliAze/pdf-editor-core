@@ -1,0 +1,277 @@
+/*
+ * Theme-wide adjustments to Mantine's components; theme.ts attaches each class through `classNames`. Where Mantine scopes
+ * a rule to a colour scheme, the selector here starts at `:root` so it wins whatever order the stylesheets load in. The
+ * glass that cards, menus, dialogs and toasts are made of is in `glass.module.css`, and their corners in `corners.css`.
+ */
+
+/* Mantine scrolls the whole dialog under a sticky header, which has to be painted to hide what passes under it, and a
+   second coat of the same glass shows as a band. Here only what is inside the body scrolls (`components/Modal`), so
+   nothing passes under the header or behind the buttons. */
+:root .dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:root .dialogHead {
+  flex: none;
+  padding: 16px 16px 8px 24px;
+  background: none;
+}
+
+:root .dialogBody {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+
+:root .dialogTitle {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+/* What an alert says is in its own signal's ink, inside a faint rim of it. */
+:root .alert {
+  padding: 10px 14px;
+  border-color: color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+:root[data-mantine-color-scheme] .alertMessage {
+  color: inherit;
+}
+
+/* The two sizes the editor uses; a phone gets the 44px a finger needs. */
+:root .button {
+  --button-height-xs: 2rem;
+  --button-height-sm: 2.5rem;
+}
+
+/* A button that leads nowhere yet is still a button, and its words are still read. */
+:root[data-mantine-color-scheme] .button:is(:disabled, [data-disabled]):not([data-loading]) {
+  background-color: var(--pdf-muted);
+  box-shadow: inset 0 0 0 1px var(--pdf-hairline);
+  color: var(--pdf-dim);
+}
+
+:root[data-mantine-color-scheme] .actionIcon:not([data-variant='filled']) {
+  color: var(--pdf-text-2);
+
+  @mixin hover {
+    color: var(--pdf-text);
+  }
+}
+
+:root[data-mantine-color-scheme] .actionIcon:is(:disabled, [data-disabled]) {
+  background-color: transparent;
+  color: var(--pdf-dim);
+  opacity: 0.55;
+}
+
+/* Something that is on: the brand's wash, as the chosen tool has it. */
+:root[data-mantine-color-scheme] .actionIcon[aria-pressed='true'] {
+  background-color: var(--pdf-brand-wash);
+  color: var(--pdf-brand-ink);
+}
+
+:root[data-mantine-color-scheme] .inputWrapper {
+  --input-height-xs: 2rem;
+  --input-height-sm: 2.5rem;
+  --input-bd-focus: var(--pdf-focus);
+}
+
+:root[data-mantine-color-scheme] .inputWrapper[data-variant='default'] {
+  --input-bg: var(--pdf-raised);
+}
+
+:root[data-mantine-color-scheme] .inputWrapper[data-variant='default']:not([data-error]) {
+  --input-bd: var(--pdf-edge);
+}
+
+/* An invalid field is marked by its edge and by the sentence under it. What is in it keeps its ink: a placeholder in red
+   looks like something typed. */
+:root[data-mantine-color-scheme] .inputWrapper[data-error] {
+  --input-color: var(--pdf-text);
+  --input-placeholder-color: var(--pdf-dim);
+}
+
+:root .fieldLabel {
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+/* That sentence takes the hint's place, which mostly says the same. A screen reader is still told both. */
+.field:has(.fieldProblem) .fieldHint {
+  display: none;
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  :root .button {
+    --button-height-xs: 2.75rem;
+    --button-height-sm: 2.75rem;
+  }
+
+  :root[data-mantine-color-scheme] .inputWrapper {
+    --input-height-xs: 2.75rem;
+    --input-height-sm: 2.75rem;
+  }
+
+  /* 16px, or iOS zooms the page when a field gets the focus. */
+  :root .input {
+    font-size: 16px;
+  }
+}
+
+:root[data-mantine-color-scheme] .checkbox:not(:checked) {
+  background-color: var(--pdf-raised);
+  border-color: var(--pdf-dim);
+}
+
+/* Forced colours take the fill away, and would leave a white tick on a white box. */
+@media (forced-colors: active) {
+  :root[data-mantine-color-scheme] .checkbox:checked {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background-color: Highlight;
+  }
+
+  :root .checkbox:checked + .checkboxIcon {
+    forced-color-adjust: none;
+    color: HighlightText;
+  }
+}
+
+:root[data-mantine-color-scheme] .menuDivider {
+  border-color: var(--pdf-hairline);
+}
+
+/* Opened with a pointer, a menu has the focus on its first item and no reason to mark it: the pointer marks its own. */
+:root[data-mantine-color-scheme] .menuItem:focus:not(:focus-visible, :hover) {
+  background-color: transparent;
+}
+
+/* The toasts stand at the top centre, below the top bar. */
+:root .notifications[data-position='top-center'] {
+  top: calc(var(--pdf-topbar) + 2 * var(--pdf-inset) + env(safe-area-inset-top, 0px));
+}
+
+:root[data-mantine-color-scheme] .notificationText {
+  color: var(--pdf-text);
+  overflow-wrap: anywhere;
+}
+
+/* The icon stands on its signal's fill, whose text colour differs: accent's and the two others' are near enough alike. */
+:root .notificationIcon {
+  color: var(--pdf-accent-on-fill);
+}
+
+:root[data-mantine-color-scheme] .sliderTrack::before {
+  background-color: var(--pdf-edge);
+}
+
+:root[data-mantine-color-scheme] .sliderThumb {
+  background-color: var(--pdf-raised);
+}
+
+/*
+ * Tabs and segmented controls are one thing to look at: a pill of the quiet grey, with the chosen segment in the brand's
+ * wash. They stay two things to use, tabs that change what is shown and radio buttons that keep a choice. A row too long
+ * for its place scrolls inside its own track, and never wraps into a second one.
+ */
+:root .tabList,
+:root[data-mantine-color-scheme] .segmented {
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--pdf-hairline);
+  background-color: var(--pdf-muted);
+}
+
+:root .tabList {
+  position: relative;
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: max-content;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+:root .tab {
+  flex: 1 0 auto;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: transparent;
+  color: var(--pdf-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* The ring stands inside, since the track cuts off what is drawn outside it. */
+:root .tab:focus-visible {
+  outline-offset: -2px;
+}
+
+:root .tab[data-active],
+:root[data-mantine-color-scheme] .segmentedIndicator,
+:root[data-mantine-color-scheme] .segmentedLabel[data-active]::before {
+  background-color: var(--pdf-brand-wash);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pdf-brand-ink) 22%, transparent);
+}
+
+:root .tab[data-active],
+:root[data-mantine-color-scheme] .segmentedLabel[data-active] {
+  color: var(--pdf-brand-ink);
+}
+
+:root[data-mantine-color-scheme] .segmentedLabel {
+  color: var(--pdf-text-2);
+}
+
+:root .tab:not([data-active]) {
+  @mixin hover {
+    color: var(--pdf-text);
+  }
+}
+
+:root[data-mantine-color-scheme] .segmentedLabel:not([data-active]) {
+  @mixin hover {
+    color: var(--pdf-text);
+  }
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  :root .tab {
+    min-height: 44px;
+  }
+}
+
+/* Forced colours paint over every wash, so the chosen segment takes the system's own selection colours. */
+@media (forced-colors: active) {
+  :root .tab[data-active],
+  :root[data-mantine-color-scheme] .segmentedIndicator,
+  :root[data-mantine-color-scheme] .segmentedLabel[data-active]::before,
+  :root[data-mantine-color-scheme] .actionIcon[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+
+  :root .tab[data-active],
+  :root[data-mantine-color-scheme] .segmentedLabel[data-active],
+  :root[data-mantine-color-scheme] .actionIcon[aria-pressed='true'] {
+    forced-color-adjust: none;
+    color: HighlightText;
+  }
+}
+
+/* In forced colours the dots take the system's text colour, so they never vanish into the ground. */
+@media (forced-colors: active) {
+  .loader > * {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

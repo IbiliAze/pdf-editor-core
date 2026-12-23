@@ -1,11 +1,36 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
-import { PDFNull, PDFRef, PDFTextField, rgb, StandardFonts, type PDFDocument, type PDFFont, type PDFForm, type PDFRadioGroup } from 'pdf-lib';
+import {
+  PDFCheckBox,
+  PDFDict,
+  PDFDropdown,
+  PDFHexString,
+  PDFName,
+  PDFNull,
+  PDFOptionList,
+  PDFRadioGroup,
+  PDFString,
+  PDFTextField,
+  rgb,
+  type PDFDocument,
+  type PDFField,
+  type PDFFont,
+  type PDFForm,
+  type PDFObject,
+  type PDFPage,
+} from 'pdf-lib';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { wrapLines, type FormField, type FormValue } from '../../document';
-import { drawDisplayText, widthOf } from '../../export';
-import type { ExportCtx, ExportRun } from '../../workspace';
+import { removedFrom, shownChoice, wrapLines, type FormField, type FormValue } from '../../document';
+import { drawDisplayText, FontNotLoaded, widthOf } from '../../export';
+import type { ExportCtx, ExportOptions, ExportRun } from '../../workspace';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
-import { asText, currentValue, isChosen, MULTILINE_LEAST, MULTILINE_SIZE } from '../domain/fields';
+import { isField } from '../domain/fieldElement';
+import { asText, currentValue, isChosen, MULTILINE_LEAST, MULTILINE_SIZE, readable } from '../domain/fields';
+////////////////////////////////////////////////////////////////////////////////////?INFRA
+import { cannotFlatten, flatten } from './flatten';
+import { fontFor } from './formFonts';
+import { joinCopies } from './joinCopies';
+import { formOf, leavingNothing } from './leftovers';
+import { removeFields } from './removeFields';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 /**
@@ -17,12 +42,16 @@ import { asText, currentValue, isChosen, MULTILINE_LEAST, MULTILINE_SIZE } from 
  * not. One that is a picture shows its answers in it.
  */
 export const fillForm = async (run: ExportRun): Promise<void> => {
-  const asked = Object.keys(run.state.formValues).length > 0 || Boolean(run.options.flattenForms);
+  // What was typed in the fields that were added here goes into the file with them, and is nothing the file's own form knows.
+  const added = new Set(run.state.elements.filter(isField).map(({ name }) => name));
+  const asked = Object.keys(run.state.formValues).some(name => !added.has(name)) || Boolean(run.options.flattenForms);
   if (run.strategy === 'inplace') {
+    const isJoined = joinCopies(run);
+    removeFields(run);
     if (!asked) return;
-    const form = formOf(run.out);
+    const form = readFormOf(run.out);
     if (form) {
-      await fillOwnForm(run, form);
+      await leavingNothing(run.out, () => fillOwnForm(run, form, isJoined));
       return;
     }
   }
@@ -30,96 +59,195 @@ export const fillForm = async (run: ExportRun): Promise<void> => {
     const { id } = page.modelPage;
     const isCleaned = run.cleaned.pageIds.has(id);
     if (run.pictured.has(id) || (!asked && !isCleaned)) continue;
+    const removed = removedFrom(page.modelPage, run.state.parts);
     for (const field of run.state.formFields[id] ?? []) {
+      if (field.isOff || removed.includes(field.name)) continue;
       if (isCleaned && run.cleaned.filled.has(`${id}\n${field.name}`)) continue;
       await drawField(page, field, currentValue(field, run.state.formValues));
     }
   }
 };
 
-const formOf = (doc: PDFDocument): PDFForm | null => {
+const readFormOf = (doc: PDFDocument): PDFForm | null => {
   try {
-    return doc.getForm();
+    return formOf(doc);
   } catch {
     return null;
   }
 };
 
-const helvetica = (page: ExportCtx): Promise<PDFFont> => page.once('font:form', () => page.out.embedFont(StandardFonts.Helvetica));
-
-/** Helvetica, as forms are set, unless it has no way to write some of the text. */
-const fontFor = async (page: ExportCtx, text: string): Promise<PDFFont> => {
-  const font = await helvetica(page);
-  try {
-    font.encodeText(text.replace(/\s/g, ' '));
-    return font;
-  } catch {
-    return page.embedFont({ family: 'Arimo', bold: false, italic: false }, text);
-  }
-};
-
-const fillOwnForm = async ({ out, state, options, pages }: ExportRun, form: PDFForm): Promise<void> => {
-  // In the order of the pages, because the buttons of a radio group are matched to its options by their place.
-  const fields = state.pages.flatMap(page => state.formFields[page.id] ?? []);
+/** `isJoined` says that pages are there twice, and that their boxes were joined to the fields. */
+const fillOwnForm = async ({ out, state, options, pages }: ExportRun, form: PDFForm, isJoined: boolean): Promise<void> => {
+  // Those that this file shows. Nobody misses an answer in it that is on a page of another one, or that nobody sees.
+  const fields = pages.flatMap(({ modelPage }) => {
+    const removed = removedFrom(modelPage, state.parts);
+    return (state.formFields[modelPage.id] ?? []).filter(({ name, isOff }) => !isOff && !removed.includes(name));
+  });
+  const [unwritten, undrawn, chosen]: [string[], string[], Chosen] = [[], [], new Map()];
   for (const [name, value] of Object.entries(state.formValues)) {
     try {
-      setField(form, fields, name, value);
+      setField(form, fields, name, value, chosen);
     } catch (error) {
       // It is missing, or of another kind than the page said. The other answers are worth having without it.
       console.warn(`Could not fill the form field "${name}"`, error);
+      unwritten.push(name);
     }
   }
   const [page] = pages;
   for (const field of form.getFields()) {
     try {
-      if (!field.needsAppearancesUpdate()) continue;
+      if (isUpToDate(field)) continue;
+      settleAppearance(form, field);
       const text = field instanceof PDFTextField ? (field.getText() ?? '') : '';
-      const font = await fontFor(page, text || asText(state.formValues[field.getName()] ?? ''));
+      const font = await fontFor(page, text || optionsIn(field));
       if (field instanceof PDFTextField) fitMultiline(field, text, font);
       field.defaultUpdateAppearances(font);
     } catch (error) {
+      const isAnswered = field.getName() in state.formValues;
+      // Made part of the page, it would be lost with its field.
+      if (options.flattenForms && error instanceof FontNotLoaded) throw error;
+      if (options.flattenForms && isAnswered) throw cannotFlatten(field.getName());
       // Its answer is in the file all the same, and most readers draw it themselves.
       console.warn(`Could not draw the form field "${field.getName()}"`, error);
+      if (!isAnswered) continue;
+      undrawn.push(field.getName());
+      dropLooks(field);
     }
   }
+  for (const [{ acroField }, { value, options: own }] of chosen) {
+    acroField.dict.set(PDFName.of('V'), PDFHexString.fromText(value));
+    acroField.dict.set(PDFName.of('Opt'), own);
+  }
+  tellMissing(options, unwritten, undrawn);
+  // Were it to fail, so would the download: somebody who asked for it believes that nobody can change the answers.
   if (!options.flattenForms) return;
+  flatten(out, form);
+  if (isJoined) for (const { page: shown } of pages) dropLostBoxes(shown);
+};
+
+const inWords = (names: readonly string[]): string => {
+  const quoted = names.map(name => `“${name}”`);
+  return [quoted.slice(0, -1).join(', '), ...quoted.slice(-1)].filter(Boolean).join(' and ');
+};
+
+/** The page shows these answers, so somebody would count on them. */
+const tellMissing = ({ tell }: ExportOptions, unwritten: readonly string[], undrawn: readonly string[]): void => {
+  const say = (names: readonly string[], ofOne: string, ofSeveral: string): void => {
+    if (names.length) tell?.(names.length === 1 ? `The answer in ${inWords(names)} ${ofOne}` : `The answers in ${inWords(names)} ${ofSeveral}`, true);
+  };
+  say(unwritten, 'could not be written, and is missing from the file.', 'could not be written, and are missing from the file.');
+  say(
+    undrawn,
+    'is in the file but could not be drawn, so some readers do not show it.',
+    'are in the file but could not be drawn, so some readers do not show them.',
+  );
+};
+
+/** Takes the pictures of the earlier answer away. Those of a tick box are of each way it can be, and say how to choose one. */
+const dropLooks = (field: PDFField): void => {
+  if (field instanceof PDFCheckBox || field instanceof PDFRadioGroup) return;
+  for (const { dict } of field.acroField.getWidgets()) dict.delete(PDFName.of('AP'));
+};
+
+/** pdf-lib leaves the boxes of a field in the list of their page, where there is nothing behind them any more. */
+const dropLostBoxes = ({ node, doc }: PDFPage): void => {
+  const boxes = node.Annots();
+  for (let i = (boxes?.size() ?? 0) - 1; i >= 0; i -= 1) if (doc.context.lookup(boxes?.get(i)) === PDFNull) boxes?.remove(i);
+};
+
+const isUpToDate = (field: PDFField): boolean => {
+  if (isDrawn(field)) return true;
   try {
-    form.flatten({ updateFieldAppearances: false });
-    fillObjectGaps(out);
-  } catch (error) {
-    console.warn('Could not flatten the form', error);
+    return !field.needsAppearancesUpdate();
+  } catch {
+    // pdf-lib stops at a box that says it has pictures and names none.
+    return false;
   }
 };
 
-const setField = (form: PDFForm, fields: FormField[], name: string, value: FormValue): void => {
+/**
+ * Whether a tick box or a group of buttons has every picture it needs. Many forms leave out the one for a box that is
+ * empty, and readers then draw nothing. pdf-lib would draw all of them anew, over the box that is printed on the page.
+ */
+const isDrawn = (field: PDFField): boolean =>
+  (field instanceof PDFCheckBox || field instanceof PDFRadioGroup) &&
+  field.acroField.getWidgets().every(widget => {
+    const pictures = widget.getAppearances()?.normal;
+    const now = widget.getAppearanceState();
+    return pictures instanceof PDFDict && now !== undefined && (now === PDFName.of('Off') || pictures.has(now));
+  });
+
+/**
+ * What a field is set in may be said by itself, by the group it is in, or once for the whole form. pdf-lib looks no further
+ * than the field, and takes a size of its own when that says nothing.
+ */
+const settleAppearance = (form: PDFForm, { acroField }: PDFField): void => {
+  const DA = PDFName.of('DA');
+  const said = acroField.getInheritableAttribute(DA) ?? form.acroForm.dict.lookup(DA);
+  if (said instanceof PDFString || said instanceof PDFHexString) acroField.setDefaultAppearance(said.decodeText());
+};
+
+/** What is drawn of a list or a dropdown, and so has to be in the font. */
+const optionsIn = (field: PDFField): string => {
+  if (field instanceof PDFOptionList) return field.getOptions().join('');
+  return field instanceof PDFDropdown ? field.getSelected().join('') : '';
+};
+
+/** What the form is to keep for a choice, where that is not what it shows, and what it says of its options. */
+type Chosen = Map<PDFDropdown | PDFOptionList, { value: string; options: PDFObject }>;
+
+/**
+ * pdf-lib knows an option by what it is called, and draws it by that. So each is called what the page shows for it until
+ * the field is drawn, and then the form gets its own words back, with what the choice stands for.
+ */
+const choose = (field: PDFDropdown | PDFOptionList, value: string, chosen: Chosen): void => {
+  if (!value) {
+    field.clear();
+    return;
+  }
+  const { dict } = field.acroField;
+  const options = field.acroField.getOptions().map(one => ({ value: one.value.decodeText(), label: (one.display ?? one.value).decodeText() }));
+  const own = dict.get(PDFName.of('Opt'));
+  const label = shownChoice(options, value);
+  if (own && (label !== value || options.some(one => one.value && !one.label))) {
+    chosen.set(field, { value, options: own });
+    dict.set(PDFName.of('Opt'), dict.context.obj(options.map(one => PDFHexString.fromText(one.label || one.value))));
+  }
+  field.select(label);
+};
+
+const setField = (form: PDFForm, fields: FormField[], name: string, value: FormValue, chosen: Chosen): void => {
   const field = fields.find(candidate => candidate.name === name);
   if (!field) return;
   if (field.type === 'text') form.getTextField(name).setText(asText(value));
-  else if (field.type === 'combo') form.getDropdown(name).select(asText(value));
-  else if (field.type === 'list') form.getOptionList(name).select(asText(value));
+  else if (field.type === 'combo') choose(form.getDropdown(name), asText(value), chosen);
+  else if (field.type === 'list') choose(form.getOptionList(name), asText(value), chosen);
   else if (field.type === 'checkbox') {
     if (isChosen(field, value)) form.getCheckBox(name).check();
     else form.getCheckBox(name).uncheck();
   } else {
     const group = form.getRadioGroup(name);
-    const chosen = asText(value);
-    if (chosen) selectRadio(group, fields, name, chosen);
-    else group.clear();
+    const button = asText(value);
+    if (!button) group.clear();
+    else selectRadio(group, button);
   }
 };
 
+/** What a state is called, as text and as pdf.js reads it. pdf-lib gives the bytes of a name as they are. */
+const calledAs = (state: PDFName): string => {
+  const bytes = Uint8Array.from(state.asBytes());
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return new TextDecoder().decode(bytes);
+  return PDFHexString.of([...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('')).decodeText();
+};
+
 /**
- * Chooses a radio button. pdf.js knows it by the name of its on-state, which in many documents is only its number, and
- * pdf-lib by the label in `/Opt`. Both list the buttons in the same order, so its place is what tells which it is.
+ * Chooses a radio button by the name of its on-state, which is what pdf.js knows it by. pdf-lib would have the label in
+ * `/Opt`, but two buttons may have the same one, and the place of a button on the pages is not always its place in there.
  */
-const selectRadio = (group: PDFRadioGroup, fields: FormField[], name: string, chosen: string): void => {
-  const at = fields.filter(field => field.name === name && field.type === 'radio').findIndex(field => field.exportValue === chosen);
-  try {
-    group.select(group.getOptions()[at] ?? chosen);
-  } catch {
-    // The name of the on-state may be the option after all.
-    group.select(chosen);
-  }
+const selectRadio = ({ acroField }: PDFRadioGroup, chosen: string): void => {
+  const state = acroField.getOnValues().find(one => calledAs(one) === chosen);
+  if (!state) throw new Error(`None of its buttons is called “${chosen}”.`);
+  acroField.setValue(state);
 };
 
 const FONT_SIZE = /(\/\S+\s+)(\d*\.\d+|\d+)(\s+Tf)/g;
@@ -147,7 +275,7 @@ const fitMultiline = (field: PDFTextField, text: string, font: PDFFont): void =>
     return said && laidOut(text, font, said, box).fits ? [] : [largestThatFits(text, font, box).size];
   });
   if (!sizes.length) return;
-  const size = Math.min(...sizes);
+  const size = sizes.reduce((least, one) => Math.min(least, one));
   // A box's own word goes before the field's, so it is changed as well where there is one.
   for (const widget of acroField.getWidgets()) {
     const own = widget.getDefaultAppearance();
@@ -168,7 +296,7 @@ const drawField = async (page: ExportCtx, field: FormField, value: FormValue): P
     if (isChosen(field, value)) drawTick(page, field);
     return;
   }
-  const text = asText(value);
+  const text = readable(field, value);
   if (!text) return;
   const font = await fontFor(page, text);
   const { x, y, w, h } = field.rect;
@@ -206,7 +334,7 @@ const largestThatFits = (text: string, font: PDFFont, box: Box): { size: number;
 const drawTick = (page: ExportCtx, field: FormField): void => {
   const { x, y, w, h } = field.rect;
   const inset = Math.min(w, h) * 0.22;
-  const thickness = Math.max(0.8, Math.min(w, h) * 0.12);
+  const thickness = Math.max(0.8, Math.min(w, h) * 0.12) / page.unit;
   const at = (px: number, py: number) => {
     const [fx, fy] = page.toPdf(px, py);
     return { x: fx, y: fy };
@@ -215,13 +343,4 @@ const drawTick = (page: ExportCtx, field: FormField): void => {
   const color = rgb(0.07, 0.09, 0.15);
   page.page.drawLine({ start, end: corner, thickness, color });
   page.page.drawLine({ start: corner, end, thickness, color });
-};
-
-/**
- * Gives every number of a removed object an empty one again. Flattening removes the form's objects, and the table
- * pdf-lib then writes has gaps where they were, which strict readers refuse.
- */
-const fillObjectGaps = ({ context }: PDFDocument): void => {
-  const present = new Set(context.enumerateIndirectObjects().map(([ref]) => ref.objectNumber));
-  for (let n = 1; n <= context.largestObjectNumber; n += 1) if (!present.has(n)) context.assign(PDFRef.of(n), PDFNull);
 };

@@ -1,0 +1,152 @@
+.library {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.open,
+.still {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 60px;
+  padding: 6px 10px 6px 6px;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  color: var(--pdf-text);
+  font: inherit;
+  text-align: start;
+}
+
+.open {
+  cursor: pointer;
+
+  @mixin hover {
+    background-color: var(--pdf-muted);
+  }
+}
+
+.picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 48px;
+  color: var(--pdf-dim);
+}
+
+.picture img {
+  max-width: 100%;
+  max-height: 100%;
+  outline: 1px solid var(--pdf-edge);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.about,
+.quiet,
+.words {
+  margin: 0;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* Under the words of the tick that it is about. */
+.note {
+  margin: -6px 0 0 28px;
+}
+
+.verb {
+  flex: none;
+  color: var(--pdf-brand-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.more {
+  align-self: flex-start;
+}
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--pdf-muted);
+}
+
+.words {
+  color: var(--pdf-text);
+  overflow-wrap: anywhere;
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section + .choice {
+  padding-top: 14px;
+  border-top: 1px solid var(--pdf-hairline);
+}

@@ -1,0 +1,81 @@
+/*
+ * UIKit's floating capsule, as megalife and pencepal have it: `--pdf-tabbar` high, clear of the window's sides and foot.
+ * Its glass is the capsule material (glass.module.css), whose blur samples past the bar's own edge. The dock around it
+ * lets a finger through to the document on either side.
+ */
+.dock {
+  position: fixed;
+  z-index: 31;
+  inset-inline: calc(var(--pdf-tabbar-edge) + env(safe-area-inset-left, 0px)) calc(var(--pdf-tabbar-edge) + env(safe-area-inset-right, 0px));
+  bottom: var(--pdf-tabbar-foot);
+  pointer-events: none;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: 28rem;
+  height: var(--pdf-tabbar);
+  margin-inline: auto;
+  padding-inline: 6px;
+  border-radius: 999px;
+  corner-shape: round;
+  pointer-events: auto;
+}
+
+/* An idle tab is secondary text, which the glass holds at 4.5:1 over anything. What a short word leaves goes to a long one. */
+.tab {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 42px;
+  height: 49px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: round;
+  background: none;
+  color: var(--pdf-text-2);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab[aria-expanded='true'] {
+  background-color: var(--pdf-brand-wash);
+  color: var(--pdf-brand-ink);
+}
+
+.tab:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.label {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* At the top of the tools: another document, and how large this one is shown. */
+.document {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (forced-colors: active) {
+  .tab[aria-expanded='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

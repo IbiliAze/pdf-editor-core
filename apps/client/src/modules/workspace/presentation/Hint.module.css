@@ -1,0 +1,33 @@
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 34rem;
+  padding: 9px 9px 9px 14px;
+  border-radius: var(--mantine-radius-md);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.icon {
+  flex: none;
+  color: var(--pdf-brand-ink);
+}
+
+.close {
+  flex: none;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hint {
+    animation: hint-in var(--pdf-dur-arrive) var(--pdf-ease-out);
+  }
+
+  @keyframes hint-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

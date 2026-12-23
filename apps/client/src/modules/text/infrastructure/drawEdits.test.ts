@@ -1,3 +1,5 @@
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { PDFDocument, PDFName, PDFNumber } from 'pdf-lib';
 ////////////////////////////////////////////////////////////////////////////////////??TEST
 import { elements, freshEditor } from '../../../test/editor';
 import { drawnPage, installEngine, openBytes, readBack, written } from '../../../test/engine';
@@ -37,7 +39,7 @@ beforeEach(() => {
 
 const line = (start: string): Line => openDocument.get().pageText[openDocument.get().pages[0].id].lines.find(({ text }) => text.startsWith(start))!;
 const retype = (start: string, next: string, style?: Parameters<typeof applyStyle>[0]): void => {
-  openLine(line(start), null, 400);
+  openLine(line(start), null, { x: 0, y: 0, w: 400, h: 300 });
   updateSessionText(next);
   if (style) applyStyle(style);
   commitSession();
@@ -206,5 +208,42 @@ describe('text that stands at an angle', () => {
     const [text] = await added(await exported());
     expect(text).toMatchObject({ text: 'Yearly' });
     expect([text.x, text.y].map(Math.round)).toEqual([40, 250]);
+  });
+});
+
+describe('on a page that counts in larger steps than a point', () => {
+  const UNIT = 2;
+  const openDoubled = async () => {
+    const doc = await PDFDocument.load(whole);
+    doc.getPage(0).node.set(PDFName.of('UserUnit'), PDFNumber.of(UNIT));
+    await openBytes(await doc.save());
+  };
+
+  it('a changed line stands where the line stood, at its size, and covers what it was long', async () => {
+    await openDoubled();
+    retype('Quarterly', 'Yearly');
+    openDocument.set({ elements: elements().map(el => ({ ...el, bg: '#fde68a' }) as never) });
+    const bytes = await exported();
+    const [text] = await added(bytes);
+    expect(text).toMatchObject({ text: 'Yearly' });
+    expect(text.size).toBeCloseTo(20, 1);
+    expect(text.x).toBeCloseTo(40, 1);
+    expect(text.y).toBeCloseTo(250, 1);
+    // The page is shown at twice its size. The old words end near 180 of its own units, and the cover with them.
+    const { at } = await drawnPage(bytes);
+    expect(at(UNIT * 170, UNIT * (300 - 255))).toBe('#fde68a');
+    expect(at(UNIT * 190, UNIT * (300 - 255))).toBe('#ffffff');
+  });
+
+  it('a paragraph keeps its lines where they were', async () => {
+    await openDoubled();
+    editor.set({ tool: 'editpara' });
+    retype('The first line', 'One new line that is long enough to go on over the end of the first line');
+    const texts = await added(await exported());
+    expect(texts.map(({ y }) => Math.round(y))).toEqual([180, 166]);
+    for (const { x, size } of texts) {
+      expect(x).toBeCloseTo(40, 1);
+      expect(size).toBeCloseTo(12, 1);
+    }
   });
 });

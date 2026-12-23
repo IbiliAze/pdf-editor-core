@@ -1,0 +1,48 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.table :is(th, td) {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--pdf-hairline);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.table th {
+  width: 12.5rem;
+  padding-inline-end: 14px;
+  font-weight: 500;
+}
+
+.table th > * {
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+
+.table td {
+  color: var(--pdf-text-2);
+}
+
+@mixin smaller-than $mantine-breakpoint-sm {
+  .table :is(th, td) {
+    display: block;
+    width: auto;
+  }
+
+  .table th {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .table td {
+    padding-top: 2px;
+  }
+}

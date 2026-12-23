@@ -1,6 +1,8 @@
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
 import type { Line } from '../../document';
 import type { ExportCtx, OriginalFont } from '../../workspace';
+////////////////////////////////////////////////////////////////////////////////////?INFRA
+import { operatorsOf } from './operators';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 /** What pdf.js keeps of a font when it is asked for `fontExtraProperties`. */
@@ -16,8 +18,8 @@ const cache = new Map<string, Promise<Uint8Array | null>>();
 const read = async (ctx: ExportCtx, docId: string, pageIndex: number, fontName: string): Promise<Uint8Array | null> => {
   try {
     const page = await ctx.state.sources[docId].pdfjs.getPage(pageIndex + 1);
-    // pdf.js publishes fonts only while it builds the list of operators.
-    await page.getOperatorList();
+    // pdf.js publishes fonts only when it has built the list of operators.
+    await operatorsOf(page);
     const { data } = (page.commonObjs.get(fontName) as PdfJsFont | null) ?? {};
     const bytes = data && (data instanceof Uint8Array ? data : new Uint8Array(data));
     return bytes && bytes.length > SMALLEST_FONT ? bytes : null;

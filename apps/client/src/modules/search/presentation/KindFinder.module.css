@@ -1,0 +1,52 @@
+.kinds,
+.found {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.found {
+  padding-top: 16px;
+  border-top: 1px solid var(--pdf-hairline);
+}
+
+.count {
+  margin-left: 4px;
+  color: var(--pdf-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.says {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--pdf-hairline);
+  list-style: none;
+}
+
+/* A file may have thousands of them. The browser lays out those that are in sight. */
+.row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--pdf-hairline);
+  contain-intrinsic-height: auto 52px;
+  content-visibility: auto;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

@@ -1,8 +1,11 @@
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { cssFontFor, useDocument, type FontSpec, type TextBand } from '../../document';
+import { cssFontFor, useDocument, windowOf, type FontSpec, type TextBand } from '../../document';
 import { useEditor, type PageLayerProps } from '../../workspace';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
+import { batesAt } from '../domain/bates';
 import { fillTemplate, inRange as isInRange, numberSlot } from '../domain/layout';
+//////////////////////////////////////////////////////////////////////////////////??STYLES
+import classes from './DecorationLayer.module.css';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 /** Non-interactive preview of the document decorations on one page. */
@@ -12,19 +15,21 @@ export default function DecorationLayer({ page, index }: PageLayerProps) {
   const total = useDocument(s => s.pages.length);
   const fileName = useDocument(s => s.fileName);
 
-  const { watermark, pageNumbers, header, footer } = decorations;
-  if (!watermark && !pageNumbers && !header && !footer) return null;
+  const { watermark, pageNumbers, bates, header, footer } = decorations;
+  if (!watermark && !pageNumbers && !bates && !header && !footer) return null;
 
   const inRange = (range: string | undefined) => isInRange(range, index, total);
+  const batesNumber = bates && batesAt(bates, index, total);
+  const shown = windowOf(page);
 
   return (
-    <div className="decoration-layer">
+    <div className={classes.layer}>
       {watermark && inRange(watermark.pages) && (
         <div
-          className="deco-watermark"
+          className={classes.watermark}
           style={{
-            left: '50%',
-            top: '50%',
+            left: (shown.x + shown.w / 2) * zoom,
+            top: (shown.y + shown.h / 2) * zoom,
             fontSize: watermark.size * zoom,
             color: watermark.color,
             opacity: watermark.opacity,
@@ -39,10 +44,21 @@ export default function DecorationLayer({ page, index }: PageLayerProps) {
       {pageNumbers && inRange(pageNumbers.pages) && (
         <Band
           text={fillTemplate(pageNumbers.template, index, total, fileName, pageNumbers.startAt)}
-          slot={numberSlot(pageNumbers.position, page.width, page.height, pageNumbers.margin, pageNumbers.size)}
+          slot={numberSlot(pageNumbers.position, shown, pageNumbers.margin, pageNumbers.size)}
           size={pageNumbers.size}
           color={pageNumbers.color}
           font={pageNumbers.font}
+          zoom={zoom}
+        />
+      )}
+
+      {bates && batesNumber && (
+        <Band
+          text={batesNumber}
+          slot={numberSlot(bates.position, shown, bates.margin, bates.size)}
+          size={bates.size}
+          color={bates.color}
+          font={bates.font}
           zoom={zoom}
         />
       )}
@@ -59,12 +75,7 @@ export default function DecorationLayer({ page, index }: PageLayerProps) {
                 <Band
                   key={`${atTop}-${align}`}
                   text={fillTemplate(band[align], index, total, fileName)}
-                  slot={{
-                    x: band.margin,
-                    y: atTop ? band.margin : page.height - band.margin - band.size * 1.2,
-                    width: page.width - band.margin * 2,
-                    align,
-                  }}
+                  slot={{ ...numberSlot(atTop ? 'tl' : 'bl', shown, band.margin, band.size), align }}
                   size={band.size}
                   color={band.color}
                   font={band.font}
@@ -95,7 +106,7 @@ function Band({
 }) {
   return (
     <div
-      className="deco-band"
+      className={classes.band}
       style={{
         left: slot.x * zoom,
         top: slot.y * zoom,

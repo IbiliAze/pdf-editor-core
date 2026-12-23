@@ -1,0 +1,48 @@
+/* What comes before it in the panel is no section, so no line parts them. */
+.apart:not(:first-child) {
+  padding-top: 16px;
+  border-top: 1px solid var(--pdf-hairline);
+}
+
+/* A document may have hundreds of them, and what comes after them has to stay in reach. */
+.pages {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--pdf-hairline);
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* It scrolls before anything in it is made lower (`theme/scrolling.test.ts`). */
+:where(.pages > *) {
+  flex: none;
+}
+
+.page {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 8px;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.page + .page {
+  border-top: 1px solid var(--pdf-hairline);
+}
+
+.page > button {
+  flex: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

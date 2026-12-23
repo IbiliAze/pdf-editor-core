@@ -36,6 +36,7 @@ const state = (elements: EditorElement[], pages = [page('p0'), page('p1')]): Exp
   formFields: {},
   formValues: {},
   decorations: {},
+  parts: {},
   assets: {},
   fileName: 'doc',
 });

@@ -21,7 +21,7 @@ const ctxFor = (event: PageEvent, page: Page, canvas: HTMLCanvasElement | null):
 const behaviour = () => toolById(editor.get().tool)?.behaviour;
 
 export const pagePointerDown = (event: PageEvent, page: Page, canvas: HTMLCanvasElement | null): void => {
-  editor.set({ activePageId: page.id });
+  editor.set({ activePageId: page.id, introduced: null });
   // A press beside what is being typed ends the typing, and does no more than that.
   if (editor.get().session) commitSession();
   else behaviour()?.pointerDown?.(ctxFor(event, page, canvas));

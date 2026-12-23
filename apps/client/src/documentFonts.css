@@ -1,0 +1,94 @@
+/*
+ * The faces a document can be written in, for the words on the page while they are typed. The exporter puts the same files
+ * into the PDF. The editor's own face is `theme/fonts.ts`.
+ */
+
+@font-face { font-family: 'Arimo'; src: url('/app/fonts/arimo-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Arimo'; src: url('/app/fonts/arimo-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Arimo'; src: url('/app/fonts/arimo-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Arimo'; src: url('/app/fonts/arimo-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Tinos'; src: url('/app/fonts/tinos-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Tinos'; src: url('/app/fonts/tinos-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Tinos'; src: url('/app/fonts/tinos-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Tinos'; src: url('/app/fonts/tinos-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Cousine'; src: url('/app/fonts/cousine-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Cousine'; src: url('/app/fonts/cousine-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Cousine'; src: url('/app/fonts/cousine-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Cousine'; src: url('/app/fonts/cousine-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Carlito'; src: url('/app/fonts/carlito-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Carlito'; src: url('/app/fonts/carlito-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Carlito'; src: url('/app/fonts/carlito-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Carlito'; src: url('/app/fonts/carlito-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Caladea'; src: url('/app/fonts/caladea-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Caladea'; src: url('/app/fonts/caladea-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Caladea'; src: url('/app/fonts/caladea-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Caladea'; src: url('/app/fonts/caladea-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Great Vibes'; src: url('/app/fonts/greatvibes-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Roboto'; src: url('/app/fonts/roboto-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Roboto'; src: url('/app/fonts/roboto-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Roboto'; src: url('/app/fonts/roboto-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Roboto'; src: url('/app/fonts/roboto-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Open Sans'; src: url('/app/fonts/opensans-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Open Sans'; src: url('/app/fonts/opensans-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Open Sans'; src: url('/app/fonts/opensans-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Open Sans'; src: url('/app/fonts/opensans-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Lato'; src: url('/app/fonts/lato-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Lato'; src: url('/app/fonts/lato-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Lato'; src: url('/app/fonts/lato-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Lato'; src: url('/app/fonts/lato-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Montserrat'; src: url('/app/fonts/montserrat-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Montserrat'; src: url('/app/fonts/montserrat-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Montserrat'; src: url('/app/fonts/montserrat-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Montserrat'; src: url('/app/fonts/montserrat-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Merriweather'; src: url('/app/fonts/merriweather-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Merriweather'; src: url('/app/fonts/merriweather-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Merriweather'; src: url('/app/fonts/merriweather-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Merriweather'; src: url('/app/fonts/merriweather-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Playfair Display'; src: url('/app/fonts/playfair-regular.ttf'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Playfair Display'; src: url('/app/fonts/playfair-bold.ttf'); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: 'Playfair Display'; src: url('/app/fonts/playfair-italic.ttf'); font-weight: 400; font-style: italic; font-display: swap; }
+
+@font-face { font-family: 'Playfair Display'; src: url('/app/fonts/playfair-bolditalic.ttf'); font-weight: 700; font-style: italic; font-display: swap; }

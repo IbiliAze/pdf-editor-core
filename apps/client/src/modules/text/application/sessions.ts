@@ -1,11 +1,11 @@
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { lineBBox, measureText, nid, openDocument, unionRect, type FontSpec, type Line, type TextBlock } from '../../document';
+import { lineBBox, measureText, nid, openDocument, unionRect, type FontSpec, type Line, type Rect, type TextBlock } from '../../document';
 import { commitSession, editor } from '../../workspace';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import type { BlockEditElement, BlockSession, EditElement, LineSession } from '../domain/edits';
 import { partialEdit } from '../domain/partialEdit';
 ////////////////////////////////////////////////////////////////////////////////////?INFRA
-import { sampleRectColors } from '../infrastructure/sampleColors';
+import { sampleRectColors, type SampledColors } from '../infrastructure/sampleColors';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 /** Character index nearest to `offset` display units into the run. */
@@ -32,10 +32,15 @@ const findEdit = (lineId: string): EditElement | undefined =>
 const findBlockEdit = (blockId: string): BlockEditElement | undefined =>
   openDocument.get().elements.find((el): el is BlockEditElement => el.type === 'blockedit' && el.blockId === blockId);
 
+/** The colours of a place on the page, on a canvas that may show only a part of it. */
+const sampledAt = (canvas: HTMLCanvasElement, shown: Rect, { x, y, w, h }: Rect): SampledColors =>
+  sampleRectColors(canvas, { x: x - shown.x, y: y - shown.y, w, h }, canvas.width / shown.w);
+
 export function startLineEdit(
   line: Line,
   canvas: HTMLCanvasElement | null,
-  pageWidth: number,
+  /** the part of the page that the canvas is a picture of */
+  shown: Rect,
   /** distance along the baseline that was clicked, for caret placement */
   caretU?: number,
 ): void {
@@ -48,8 +53,8 @@ export function startLineEdit(
     bg = existing.bg;
     color = existing.color;
     baseColor = existing.baseColor ?? existing.color;
-  } else if (canvas && pageWidth) {
-    const sampled = sampleRectColors(canvas, lineBBox(line), canvas.width / pageWidth);
+  } else if (canvas) {
+    const sampled = sampledAt(canvas, shown, lineBBox(line));
     bg = sampled.bg;
     color = sampled.color;
     baseColor = sampled.color;
@@ -72,7 +77,7 @@ export function startLineEdit(
   editor.set({ session, selectedIds: [] });
 }
 
-export function startBlockEdit(block: TextBlock, lines: Line[], canvas: HTMLCanvasElement | null, pageWidth: number): void {
+export function startBlockEdit(block: TextBlock, lines: Line[], canvas: HTMLCanvasElement | null, shown: Rect): void {
   commitSession();
   const existing = findBlockEdit(block.id);
   let bg = '#ffffff';
@@ -82,10 +87,10 @@ export function startBlockEdit(block: TextBlock, lines: Line[], canvas: HTMLCanv
     bg = existing.bg;
     color = existing.color;
     baseColor = existing.baseColor ?? existing.color;
-  } else if (canvas && pageWidth) {
+  } else if (canvas) {
     const box = unionRect(lines.map(lineBBox));
     if (box) {
-      const sampled = sampleRectColors(canvas, box, canvas.width / pageWidth);
+      const sampled = sampledAt(canvas, shown, box);
       bg = sampled.bg;
       color = sampled.color;
       baseColor = sampled.color;

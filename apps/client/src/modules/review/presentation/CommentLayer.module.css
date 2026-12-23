@@ -1,0 +1,51 @@
+/* What came with the page, in the colours of the document: a sign where the page itself shows none. */
+
+.mark {
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pdf-mark-redaction);
+  cursor: pointer;
+}
+
+/* It is not in the way of a tool that does something to the page. */
+.mark:not([data-idle]) {
+  pointer-events: none;
+}
+
+.mark[data-as='note'] {
+  box-shadow: var(--pdf-shadow-sm);
+}
+
+.mark[data-as='badge'] {
+  width: var(--badge);
+  height: var(--badge);
+  /* Over the end of what is marked, and hardly on it. */
+  margin: calc(-0.8 * var(--badge)) 0 0 calc(-0.2 * var(--badge));
+  border: 1px solid var(--pdf-mark-page);
+  border-radius: 50%;
+  corner-shape: round;
+  background-color: var(--pdf-mark-block);
+  color: var(--pdf-mark-page);
+}
+
+.mark[data-resolved] {
+  opacity: 0.55;
+}
+
+/* Small to look at, and large enough for a finger. */
+.mark::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+
+.chosen {
+  z-index: 8;
+  outline: 1.5px solid var(--pdf-mark-selection);
+  outline-offset: 2px;
+  pointer-events: none;
+}

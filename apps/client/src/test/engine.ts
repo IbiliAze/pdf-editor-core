@@ -12,6 +12,9 @@ import { openDocument, pdfjsLib, rgbToHex } from '../modules/document';
 
 const FONTS = resolve(__dirname, '../../public/fonts');
 
+/** As the page's own kind of bytes: in jsdom, what node reads is not one, and the engine turns it away. */
+const fontFile = async (name: string): Promise<Uint8Array> => Uint8Array.from(await readFile(resolve(FONTS, name)));
+
 /** A canvas that draws, as the browser's does. */
 export const canvasOf = (width: number, height: number): HTMLCanvasElement & Canvas => createCanvas(width, height) as unknown as HTMLCanvasElement & Canvas;
 
@@ -32,7 +35,7 @@ export const installEngine = (): void => {
   vi.stubGlobal('createImageBitmap', async (blob: Blob) => loadImage(Buffer.from(await blob.arrayBuffer())));
   vi.stubGlobal('fetch', async (address: string) => {
     const name = /^\/app\/fonts\/([\w-]+\.ttf)$/.exec(address)?.[1];
-    return name ? new Response(await readFile(resolve(FONTS, name))) : new Response(null, { status: 404 });
+    return name ? new Response((await fontFile(name)) as BlobPart) : new Response(null, { status: 404 });
   });
 };
 
@@ -48,7 +51,7 @@ interface WrittenPage {
 export const written = async (pages: readonly WrittenPage[], { wholeFont = false } = {}): Promise<PDFDocument> => {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
-  const font = await doc.embedFont(await readFile(resolve(FONTS, 'arimo-regular.ttf')), { subset: !wholeFont });
+  const font = await doc.embedFont(await fontFile('arimo-regular.ttf'), { subset: !wholeFont });
   for (const { size = SIZE, rotate = 0, lines } of pages) {
     const page = doc.addPage(size);
     if (rotate) page.setRotation(degrees(rotate));
@@ -107,4 +110,23 @@ export const openWritten = async (pages: readonly WrittenPage[], name?: string):
   const bytes = await (await written(pages)).save();
   await openBytes(bytes, name);
   return bytes;
+};
+
+/** A browser that lets no page read what it drew, and answers with white. */
+export const keepDrawingsSecret = (): void => {
+  const create = document.createElement.bind(document);
+  vi.spyOn(document, 'createElement').mockImplementation(((tag: string) => {
+    const canvas = create(tag) as HTMLCanvasElement;
+    const context = canvas.getContext('2d')!;
+    const read = context.getImageData.bind(context);
+    canvas.getContext = (() =>
+      Object.assign(context, {
+        getImageData: (...where: Parameters<typeof read>) => {
+          const image = read(...where);
+          image.data.fill(255);
+          return image;
+        },
+      })) as never;
+    return canvas;
+  }) as never);
 };

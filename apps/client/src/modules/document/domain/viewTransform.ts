@@ -116,3 +116,26 @@ export function unrotatedSize(page: Page): { width: number; height: number } {
   const rot = totalRotation(page);
   return rot === 90 || rot === 270 ? { width: page.height, height: page.width } : { width: page.width, height: page.height };
 }
+
+/**
+ * Where the drawing of an annotation goes on its page: its box, turned as the drawing says of itself, fills the rectangle
+ * of the annotation. Null when there is nothing of it to be seen.
+ */
+export const fitAppearance = (box: readonly number[], [a, b, c, d, e, f]: Matrix, rect: readonly number[]): Matrix | null => {
+  const [bx1, by1, bx2, by2] = box;
+  const [x1, y1, x2, y2] = rect;
+  const corners = [
+    [bx1, by1],
+    [bx2, by1],
+    [bx1, by2],
+    [bx2, by2],
+  ].map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
+  const xs = corners.map(([x]) => x);
+  const ys = corners.map(([, y]) => y);
+  const [left, foot] = [Math.min(...xs), Math.min(...ys)];
+  const [width, height] = [Math.max(...xs) - left, Math.max(...ys) - foot];
+  const sx = Math.abs(x2 - x1) / width;
+  const sy = Math.abs(y2 - y1) / height;
+  if (!(sx > 0 && sy > 0 && Number.isFinite(sx * sy))) return null;
+  return [sx, 0, 0, sy, Math.min(x1, x2) - left * sx, Math.min(y1, y2) - foot * sy];
+};

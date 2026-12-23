@@ -1,0 +1,232 @@
+.all {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  outline: none;
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.found {
+  margin: 0;
+  color: var(--pdf-text-2);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.found:empty {
+  display: none;
+}
+
+.page {
+  margin: 0 0 6px;
+  color: var(--pdf-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px 10px;
+  border: 1px solid var(--pdf-hairline);
+  border-radius: var(--mantine-radius-md);
+  color: var(--pdf-text);
+  font-size: 13px;
+  line-height: 1.45;
+  scroll-margin: 12px;
+}
+
+.card:not([data-chosen]) {
+  cursor: pointer;
+}
+
+.card[data-chosen] {
+  border-color: var(--pdf-brand-ink);
+  background-color: var(--pdf-brand-wash);
+}
+
+@media (hover: hover) {
+  .card:not([data-chosen]):hover {
+    background-color: var(--pdf-muted);
+  }
+}
+
+.go {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--mantine-radius-sm);
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.go strong,
+.from strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.when {
+  color: var(--pdf-text-2);
+  font-size: 12px;
+}
+
+.words,
+.marked,
+.none,
+.state,
+.count,
+.from p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.words {
+  white-space: pre-wrap;
+}
+
+.words[data-short] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+/* The words of the page that it is about. */
+.marked {
+  display: -webkit-box;
+  overflow: hidden;
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid var(--pdf-edge);
+  color: var(--pdf-text-2);
+  font-size: 12px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.none {
+  color: var(--pdf-text-2);
+  font-size: 12px;
+}
+
+.state,
+.count {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--pdf-text-2);
+  font-size: 12px;
+}
+
+.replies {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 10px;
+  border-inline-start: 1px solid var(--pdf-edge);
+  list-style: none;
+}
+
+/* Whom an answer is from, and beside that what can be done with it. */
+.from {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.from p {
+  flex: 1;
+  min-width: 0;
+}
+
+.from button {
+  flex: none;
+  margin-block: -4px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.actions button {
+  padding-inline: 10px;
+}
+
+.actions button:is([aria-label]) {
+  padding-inline: 0;
+}
+
+.rest {
+  flex: 1;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.signature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--pdf-text-2);
+  font-size: 12px;
+}
+
+.signature span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signature button {
+  flex: none;
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  .go {
+    min-height: 44px;
+  }
+
+  .actions button,
+  .buttons button {
+    height: 44px;
+  }
+
+  .actions button:is([aria-label]),
+  .from button {
+    width: 44px;
+    height: 44px;
+  }
+}

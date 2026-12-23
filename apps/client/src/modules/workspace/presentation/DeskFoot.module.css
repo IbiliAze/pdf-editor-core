@@ -1,0 +1,27 @@
+/* Over the foot of the desk. A press beside what is in it goes to the page under it. */
+.place {
+  position: absolute;
+  z-index: 15;
+  inset-inline: 0;
+  bottom: 20px;
+  display: flex;
+  justify-content: center;
+  padding-inline: 20px;
+  pointer-events: none;
+}
+
+/* The panel takes its place from the desk. */
+.place[data-beside] {
+  right: calc(var(--pdf-panel) + var(--pdf-inset));
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  .place {
+    bottom: calc(var(--pdf-tabbar-foot) + var(--pdf-tabbar) + 12px);
+    padding-inline: 12px;
+  }
+
+  .place[data-beside] {
+    right: 0;
+  }
+}

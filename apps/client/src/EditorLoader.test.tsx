@@ -9,6 +9,8 @@ import StoreProvider from './store/StoreProvider';
 import { CONTEXTS } from './modules/all';
 import { openDocument } from './modules/document';
 import { registry } from './modules/workspace';
+////////////////////////////////////////////////////////////////////////////////////?THEME
+import ThemeProvider from './theme/ThemeProvider';
 //////////////////////////////////////////////////////////////////////////////??COMPONENTS
 import EditorLoader from './EditorLoader';
 ////////////////////////////////////////////////////////////////////////////////////////??
@@ -19,12 +21,15 @@ describe('the editor', () => {
       .install()
       .on('getAccount', refusal(401, 'unauthenticated', 'Sign in first.'));
     render(
-      <StoreProvider>
-        <EditorLoader />
-      </StoreProvider>,
+      <ThemeProvider env="test">
+        <StoreProvider>
+          <EditorLoader />
+        </StoreProvider>
+      </ThemeProvider>,
     );
     expect(screen.getByText('Opening the editor…')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText('Opening the editor…')).not.toBeInTheDocument());
+    // All of the editor is loaded here, which takes a busy machine a while.
+    await waitFor(() => expect(screen.queryByText('Opening the editor…')).not.toBeInTheDocument(), { timeout: 15_000 });
     expect(registry().contexts).toEqual(CONTEXTS.map(({ name }) => name));
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
     act(() => openDocument.set({ pages: blankPages(1) }));

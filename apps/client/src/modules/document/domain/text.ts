@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import type { FontSpec } from './fonts';
-import { DEG, type Rect } from './geometry';
+import { DEG, type Point, type Rect } from './geometry';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 /** One pdf.js text item inside a line, kept so edits can keep a prefix. */
@@ -12,6 +12,12 @@ export interface Span {
   pdfX: number;
   pdfY: number;
   fontName: string;
+  /** left and right edge of each letter of `str`, in the same frame. Missing when they are not known for certain */
+  edges?: readonly (readonly [left: number, right: number])[];
+  /** which letters of `str` nobody sees, because the layer of the file that they are on is off. Missing when there are none */
+  off?: readonly boolean[];
+  /** what has to be covered for none of it to be seen: past its width when that is not certain, over accents and under tails */
+  extent: { right: number; top: number; bottom: number };
 }
 
 /**
@@ -41,6 +47,8 @@ export interface Line {
   /** run rotation in PDF space, degrees */
   pdfAngle: number;
   blockId?: string;
+  /** recognised in a picture, and no text of the file: it is found and redacted as text is, and there is nothing of it to rewrite */
+  recognised?: true;
 }
 
 /** A paragraph: consecutive lines that can be re-flowed together. */
@@ -74,6 +82,12 @@ export function framePoint(anchor: { angle: number }, u: number, v: number): { x
   const s = Math.sin(a);
   return { x: u * c - v * s, y: u * s + v * c };
 }
+
+/** The other way: a point of the page, as a run that is turned so far sees it. */
+export const intoFrame = (angle: number, { x, y }: Point): { u: number; v: number } => {
+  const [c, s] = [Math.cos(angle * DEG), Math.sin(angle * DEG)];
+  return { u: x * c + y * s, v: y * c - x * s };
+};
 
 /** Axis-aligned display-space bounding box of a run. */
 export function lineBBox(line: Line): Rect {

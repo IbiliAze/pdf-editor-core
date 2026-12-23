@@ -1,0 +1,98 @@
+/* What can be added to a page. A mark is a thing of the document, so it has square corners and the document's colours. */
+
+/* With another tool in hand, what lies there is not in its way. */
+[data-tool='select'] .movable {
+  cursor: move;
+  touch-action: none;
+}
+
+[data-tool]:not([data-tool='select']) :is(.shape, .image, .stamp) {
+  pointer-events: none;
+}
+
+/* As a marker is on paper: what is under it can be read. */
+.highlight {
+  opacity: 0.55;
+  mix-blend-mode: multiply;
+}
+
+/* The words between its lines are the page's: only the boxes of its own words answer a press. */
+.lineMark {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lineMark rect {
+  fill: transparent;
+}
+
+[data-tool='select'] .lineMark rect {
+  pointer-events: all;
+}
+
+.drawing {
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+
+.shape {
+  overflow: visible;
+}
+
+/* The paper, which the number of a measurement stands on. */
+.ground {
+  fill: var(--pdf-mark-page);
+}
+
+.cross {
+  scroll-margin: 80px;
+}
+
+.image img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+
+.text {
+  min-height: 1em;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+/* The overlay takes no selection, so a field has to ask for it again or a browser refuses what is typed. */
+.editing {
+  z-index: 10;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--pdf-mark-selection);
+  border-radius: 0;
+  outline: none;
+  background-color: var(--pdf-mark-veil);
+  resize: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.note {
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--pdf-shadow-sm);
+  color: var(--pdf-mark-redaction);
+  cursor: pointer;
+}
+
+.noteMark {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.link {
+  border: 1px dashed var(--pdf-mark-link);
+  background-color: var(--pdf-mark-link-wash);
+  cursor: pointer;
+}

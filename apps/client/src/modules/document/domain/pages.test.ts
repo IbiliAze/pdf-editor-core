@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import { createPages, deletePages, insertBlank, movePages, parsePageRange, rotatePages } from './pages';
-import { totalRotation } from './page';
+import { totalRotation, windowOf } from './page';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 const sizes = [
@@ -62,7 +62,22 @@ describe('deletePages', () => {
   });
 });
 
+describe('the window of a page', () => {
+  it('is all of it, or what was cropped to', () => {
+    const [page] = createPages('s', sizes);
+    expect(windowOf(page)).toEqual({ x: 0, y: 0, w: 600, h: 800 });
+    expect(windowOf({ ...page, crop: { x: 50, y: 60, w: 200, h: 100 } })).toEqual({ x: 50, y: 60, w: 200, h: 100 });
+  });
+});
+
 describe('insertBlank', () => {
+  it('is as large as what can be seen of the page beside it', () => {
+    const [page] = createPages('s', sizes);
+    const { pages: next } = insertBlank([{ ...page, crop: { x: 50, y: 60, w: 200, h: 100 } }], null, 'same');
+    expect(next[1]).toMatchObject({ width: 200, height: 100 });
+    expect(next[1]).not.toHaveProperty('crop');
+  });
+
   it('matches the reference page size with "same"', () => {
     const pages = createPages('s', sizes);
     const { pages: next, newId } = insertBlank(pages, pages[0].id, 'same');
@@ -94,6 +109,23 @@ describe('rotatePages', () => {
     expect(twice[0].rotation).toBe(180);
     expect(twice[0].width).toBe(600);
     expect(twice[0].height).toBe(800);
+  });
+
+  it('turns the window with the page, around the same words', () => {
+    const [page] = createPages('s', sizes);
+    const crop = { x: 50, y: 60, w: 200, h: 100 };
+    const turned = (delta: number) => rotatePages([{ ...page, crop }], [page.id], delta)[0].crop;
+    expect(turned(90)).toEqual({ x: 640, y: 50, w: 100, h: 200 });
+    expect(turned(180)).toEqual({ x: 350, y: 640, w: 200, h: 100 });
+    expect(turned(-90)).toEqual({ x: 60, y: 350, w: 100, h: 200 });
+    let pages = [{ ...page, crop }];
+    for (let i = 0; i < 4; i += 1) pages = rotatePages(pages, [page.id], 90) as typeof pages;
+    expect(pages[0]).toEqual({ ...page, crop });
+  });
+
+  it('gives a page without one none', () => {
+    const pages = createPages('s', sizes);
+    expect(rotatePages(pages, [pages[0].id], 90)[0]).not.toHaveProperty('crop');
   });
 
   it('adds to the intrinsic rotation rather than replacing it', () => {

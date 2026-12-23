@@ -26,12 +26,13 @@ export function partialEdit(line: Line, next: string, restyled: boolean): Partia
   let consumed = 0;
   let keep = 0;
   let offset = 0;
-  for (const span of line.spans) {
+  for (const [i, span] of line.spans.entries()) {
     const end = consumed + span.str.length;
     if (end > common) break;
     consumed = end;
     keep = end;
-    offset = span.x + span.width - line.x;
+    // The gap behind a word is told with it, and is no part of its width: what is new begins where the next one did.
+    offset = Math.max(span.x + span.width, line.spans[i + 1].x) - line.x;
   }
   if (!keep) return { keep: 0, offset: 0 };
   // Back off a hair so no original glyph survives half-covered.

@@ -1,6 +1,8 @@
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { PDFDocument, PDFName } from 'pdf-lib';
 ////////////////////////////////////////////////////////////////////////////////////??TEST
 import { dragOver, editorWith, elements } from '../../../test/editor';
-import { canvasOf, drawnPage, installEngine, openBytes, readBack, written } from '../../../test/engine';
+import { canvasOf, drawnPage, installEngine, keepDrawingsSecret, openBytes, readBack, written } from '../../../test/engine';
 import { contains, element, everything } from '../../../test/pdfs';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
 import { openDocument } from '../../document';
@@ -50,6 +52,22 @@ describe('a redacted page', () => {
     expect(row.some(colour => colour < '#333333')).toBe(true);
   });
 
+  it('has nothing in its picture of what the page was cropped of', async () => {
+    mark();
+    const [page, ...others] = openDocument.get().pages;
+    const crop = { x: 10.4, y: 20, w: 300, h: 130.3 };
+    openDocument.set({ pages: [{ ...page, crop }, ...others] });
+    const redacted = await buildPdf(exportStateOf());
+    const { width, height } = await drawnPage(redacted);
+    expect([width, height]).toEqual([300, 130]);
+    // Whoever takes the window away sees white, and no line of the page.
+    const file = await PDFDocument.load(redacted);
+    file.getPage(0).node.delete(PDFName.of('CropBox'));
+    const { at } = await drawnPage(await file.save());
+    for (let y = 152; y < 300; y += 1) for (let x = 0; x < 400; x += 4) expect(at(x, y), `${x} ${y}`).toBe('#ffffff');
+    expect(at(100, 85)).toBe('#000000');
+  });
+
   it('is asked for by a drag that was meant', () => {
     editor.set({ tool: 'redact' });
     dragOver(openDocument.get().pages[0], [
@@ -91,6 +109,13 @@ describe('the picture of a page', () => {
     const dark = (x: number, y: number) => (canvas.getContext('2d') as unknown as CanvasRenderingContext2D).getImageData(x, y, 1, 1).data[0] === 0;
     expect([dark(100, 20), dark(200, 60)]).toEqual([true, true]);
     expect([dark(99, 20), dark(201, 60), dark(395, 30)]).toEqual([false, false, false]);
+  });
+
+  it('is not made of noise, in a browser that keeps what was drawn to itself', async () => {
+    mark();
+    keepDrawingsSecret();
+    await expect(buildPdf(exportStateOf())).rejects.toThrow('would put noise in your file');
+    vi.restoreAllMocks();
   });
 
   it('is none when the browser cannot make one, and then nothing is downloaded', async () => {

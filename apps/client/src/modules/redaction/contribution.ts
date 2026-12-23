@@ -7,7 +7,9 @@ import { boxGeometry, boxTool, type Contribution, type ElementKind } from '../wo
 import { redactedPageIds, type RedactElement } from './domain/redactElement';
 ////////////////////////////////////////////////////////////////////////////////////?INFRA
 import { rasterizePage } from './infrastructure/rasterize';
+import { tellCropped } from './infrastructure/tellCropped';
 //////////////////////////////////////////////////////////////////////////////??COMPONENTS
+import { IconRedact } from '../../components/icons';
 import RedactView from './presentation/RedactView';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
@@ -26,14 +28,15 @@ const redactKind: ElementKind<RedactElement> = {
 export const redaction: Contribution = {
   name: 'redaction',
   elements: [redactKind],
+  exportSteps: [{ name: 'cropped', at: 'finalize', order: 55, run: tellCropped }],
   picturer: { pages: redactedPageIds, picture: rasterizePage },
   tools: [
     {
       id: 'redact',
       label: 'Redact',
-      icon: '■',
-      group: 'annotate',
-      order: 50,
+      icon: IconRedact,
+      group: 'protect',
+      order: 30,
       task: 'redact',
       behaviour: boxTool<RedactElement>({
         type: 'redact',

@@ -1,10 +1,12 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
 import { useMemo } from 'react';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { useDocument, type EditorElement, type Line, type PageText } from '../../document';
+import { useDocument, windowOf, type EditorElement, type Line, type PageText } from '../../document';
 import { useEditor, type PageLayerProps } from '../../workspace';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
 import { openLine } from '../application/tools';
+//////////////////////////////////////////////////////////////////////////////////??STYLES
+import classes from './text.module.css';
 //////////////////////////////////////////////////////////////////////////////??COMPONENTS
 import { frameBoxStyle } from './frame';
 import { BlockEditor, LineEditor } from './editors';
@@ -28,7 +30,8 @@ const LineHit = ({
   const height = Math.max(line.height + PAD * 2, MIN_HIT / zoom);
   return (
     <div
-      className={`line-hit${mode === 'block' ? ' block-hit' : ''}`}
+      className={classes.hit}
+      data-line={mode}
       title={mode === 'block' ? 'Click to edit this paragraph' : 'Click to edit this text'}
       style={frameBoxStyle(line, line.x - PAD, line.top + line.height / 2 - height / 2, zoom, line.width + PAD * 2, height)}
       onPointerDown={event => {
@@ -52,6 +55,9 @@ const changedLines = (elements: EditorElement[], text: PageText | undefined): Se
     ),
   );
 
+/** Whether nobody sees any of it, because all of it is on a layer of the file that is off. */
+const isOff = ({ spans }: Line): boolean => spans.every(({ str, off }) => str.split('').every((letter, i) => !letter.trim() || off?.[i]));
+
 /** Over the page's own words: what is pressed to change them, and what they are changed in. */
 const TextLayer = ({ page, elements, canvasRef }: PageLayerProps) => {
   const zoom = useEditor(s => s.zoom);
@@ -62,13 +68,15 @@ const TextLayer = ({ page, elements, canvasRef }: PageLayerProps) => {
 
   const line = session?.kind === 'line' ? text?.lines.find(({ id }) => id === session.lineId) : undefined;
   const block = session?.kind === 'block' ? text?.blocks.find(({ id }) => id === session.blockId) : undefined;
-  const pressable = mode && session?.kind !== 'line' ? (text?.lines ?? []).filter(({ id, blockId }) => !changed.has(id) && (mode === 'line' || blockId)) : [];
+  // What was recognised is no text of the file: there is a picture of it, and nothing to rewrite.
+  const own = (text?.lines ?? []).filter(({ recognised }) => !recognised);
+  const pressable = mode && session?.kind !== 'line' ? own.filter(line => !changed.has(line.id) && (mode === 'line' || line.blockId) && !isOff(line)) : [];
 
   return (
     <>
       {mode &&
         pressable.map(hit => (
-          <LineHit key={hit.id} line={hit} zoom={zoom} mode={mode} onActivate={(at, caret) => openLine(at, canvasRef.current, page.width, caret)} />
+          <LineHit key={hit.id} line={hit} zoom={zoom} mode={mode} onActivate={(at, caret) => openLine(at, canvasRef.current, windowOf(page), caret)} />
         ))}
       {line && session?.kind === 'line' && <LineEditor session={session} line={line} zoom={zoom} />}
       {block && session?.kind === 'block' && (

@@ -5,12 +5,17 @@ import type { RawItem } from './rawText';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 interface Placed extends RawItem {
+  reach: number;
   /** position along the run's baseline, in the run's own frame */
   u: number;
   /** perpendicular offset (baseline height), in the run's own frame */
   v: number;
   angle: number;
 }
+
+/** How far letters reach over and under their baseline at the least, whatever their font says: É, and g. */
+const HIGHEST = 0.95;
+const LOWEST = 0.25;
 
 /** An angle as 0 to 360 degrees. */
 export const norm360 = (d: number): number => ((d % 360) + 360) % 360;
@@ -26,6 +31,8 @@ export function projectLines(items: RawItem[], viewport: { transform: number[] }
     const tx = multiply(viewport.transform as Matrix, it.transform as Matrix);
     const h = Math.hypot(tx[2], tx[3]);
     if (!h) continue;
+    // More than 1 on a page whose unit is larger than a point.
+    const scale = Math.hypot(viewport.transform[0], viewport.transform[1]);
     // Display space is y-down, so atan2(b, a) is a clockwise angle, matching
     // the CSS rotate() used to place the hit target and inline editor.
     const angle = Math.atan2(tx[1], tx[0]) / DEG;
@@ -34,6 +41,10 @@ export function projectLines(items: RawItem[], viewport: { transform: number[] }
     const s = Math.sin(a);
     placed.push({
       ...it,
+      width: it.width * scale,
+      edges: it.edges?.map(([left, right]) => [left * scale, right * scale] as const),
+      words: it.words?.map(({ at, left, right, over }) => ({ at, left: left * scale, right: right * scale, over: over * scale })),
+      reach: (it.reach ?? it.width) * scale,
       fontHeight: h,
       angle,
       u: tx[4] * c + tx[5] * s,
@@ -105,6 +116,28 @@ function groupBucket(items: Placed[]): Placed[][] {
   return runs;
 }
 
+/** A piece of text is one span, or one for each word when it is not drawn: each has a height of its own over its picture. */
+const spansOf = ({ str, u, v, width, reach, edges, off, words, transform, fontHeight, ascent, descent, fontName }: Placed): Span[] =>
+  (words ?? [{ at: 0, left: 0, right: width, over: 0 }]).map(({ left, right, over }, i, { [i + 1]: next }) => {
+    // What stands before the first word goes with it, and the gap after a word with that.
+    const [from, to] = [i ? words![i].at : 0, next?.at ?? str.length];
+    return {
+      str: str.slice(from, to),
+      x: u + left,
+      width: right - left,
+      pdfX: transform[4],
+      pdfY: transform[5],
+      fontName,
+      ...(edges && { edges: edges.slice(from, to).map(([start, end]) => [u + start, u + end] as const) }),
+      ...(off && { off: off.slice(from, to) }),
+      extent: {
+        right: u + (words ? right : reach),
+        top: v - over - Math.max(ascent, HIGHEST) * fontHeight,
+        bottom: v - over + Math.max(descent, LOWEST) * fontHeight,
+      },
+    };
+  });
+
 function finishRun(items: Placed[], pageId: string, n: number): Line {
   let text = '';
   const spans: Span[] = [];
@@ -116,17 +149,12 @@ function finishRun(items: Placed[], pageId: string, n: number): Line {
       if (gap > it.fontHeight * 0.19 && !text.endsWith(' ') && !it.str.startsWith(' ')) {
         text += ' ';
         // the synthetic space belongs to the preceding span
-        spans[spans.length - 1].str += ' ';
+        const before = spans[spans.length - 1];
+        before.str += ' ';
+        if (before.edges) before.edges = [...before.edges, [before.x + before.width, it.u]];
       }
     }
-    spans.push({
-      str: it.str,
-      x: it.u,
-      width: it.width,
-      pdfX: it.transform[4],
-      pdfY: it.transform[5],
-      fontName: it.fontName,
-    });
+    spans.push(...spansOf(it));
     text += it.str;
   }
 

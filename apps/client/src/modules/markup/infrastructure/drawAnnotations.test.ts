@@ -1,10 +1,11 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
 import { PDFDict, PDFDocument, PDFName, type PDFPage } from 'pdf-lib';
+import 'pdfjs-dist/build/pdf.worker.mjs';
 ////////////////////////////////////////////////////////////////////////////////////??TEST
 import { blankPages, editorWith } from '../../../test/editor';
 import { element } from '../../../test/pdfs';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import type { EditorElement } from '../../document';
+import { pdfjsLib, type EditorElement } from '../../document';
 import { exportStateOf } from '../../export/application/exportState';
 import { buildPdf } from '../../export/infrastructure/buildPdf';
 ////////////////////////////////////////////////////////////////////////////////////////??
@@ -49,6 +50,20 @@ describe('a link in the file', () => {
     const [framed] = (await exported(link({ kind: 'url', url: 'https://a.example' }, { border: true }))).found;
     expect(said(framed, 'Border')).toBe('[ 0 0 1 ]');
     expect(framed.has(PDFName.of('C'))).toBe(true);
+  });
+
+  it.each([
+    ['https://example.com/a_(b', 'https://example.com/a_(b'],
+    ['https://example.com/a)b\\', 'https://example.com/a)b\\'],
+    ['https://example.com/ż', 'https://example.com/%C5%BC'],
+  ])('leads to the same address whatever letters it has: %s', async (url, expected) => {
+    editorWith([link({ kind: 'url', url })], blankPages(1));
+    const bytes = await buildPdf(exportStateOf());
+    const [found] = annotationsOf((await PDFDocument.load(bytes)).getPage(0));
+    expect(said(found.lookup(PDFName.of('A'), PDFDict), 'URI')).toBe(expected);
+    const read = await pdfjsLib.getDocument({ data: bytes }).promise;
+    expect(await (await read.getPage(1)).getAnnotations()).toMatchObject([{ subtype: 'Link', url: expected.replace('\\', '/') }]);
+    await read.destroy();
   });
 
   it('leads to another page of the same file', async () => {

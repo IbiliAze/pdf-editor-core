@@ -1,14 +1,15 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
-import type { PDFDocument, PDFFont } from 'pdf-lib';
+import { StandardFontEmbedder, type PDFDocument, type PDFFont } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { fontFileFor, standardFontFor, type FontSpec } from '../../document';
+import { familiesLike, fontFileFor, standardFontFor, type FontSpec } from '../../document';
 import type { OriginalFont } from '../../workspace';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 // The 14 standard fonts only cover WinAnsi. Map lookalikes onto encodable
-// characters and drop anything the font still cannot encode.
+// characters.
 const REPLACEMENTS: Record<string, string> = {
+  '\t': ' ',
   '­': '-', // soft hyphen
   '‐': '-', // hyphen
   '‑': '-', // non-breaking hyphen
@@ -31,23 +32,23 @@ const REPLACEMENTS: Record<string, string> = {
   ' ': '\n', // paragraph separator
 };
 
-export function sanitizeForFont(text: string, font: PDFFont): string {
-  let out = '';
-  for (const ch of String(text)) {
-    const mapped = REPLACEMENTS[ch] ?? ch;
-    if (mapped === '\n') {
-      out += '\n';
-      continue;
-    }
-    try {
-      font.widthOfTextAtSize(mapped, 10);
-      out += mapped;
-    } catch {
-      // not encodable in this font; drop it
-    }
-  }
-  return out;
-}
+/** What each font can draw. Asked once: a font of its own goes through all its letters for the answer. */
+const known = new WeakMap<PDFFont, ReadonlySet<number>>();
+const lettersOf = (font: PDFFont): ReadonlySet<number> => {
+  const letters = known.get(font) ?? new Set(font.getCharacterSet());
+  known.set(font, letters);
+  return letters;
+};
+
+const canWrite = (letters: ReadonlySet<number>, character: string): boolean =>
+  [...(REPLACEMENTS[character] ?? character)].every(letter => letter === '\n' || letters.has(letter.codePointAt(0)!));
+
+/** The text as a font can write it. What it has no glyph for is left out, because it would be an empty box. */
+export const sanitizeForFont = (text: string, font: PDFFont): string =>
+  [...text]
+    .filter(character => canWrite(lettersOf(font), character))
+    .map(character => REPLACEMENTS[character] ?? character)
+    .join('');
 
 /**
  * True when the original embedded font can safely render `sample`.
@@ -76,17 +77,42 @@ export function fontUsable(bytes: Uint8Array, sample: string): boolean {
   }
 }
 
+/** The next try may well have it, so a file is not written without the words that are set in it. */
+export class FontNotLoaded extends Error {
+  constructor(cause: unknown) {
+    super('A font could not be loaded. Check your connection, then download again.', { cause });
+  }
+}
+
 const fetchFont = async (file: string): Promise<ArrayBuffer> => {
-  const res = await fetch(file);
-  if (!res.ok) throw new Error(`Could not load font ${file}`);
-  return res.arrayBuffer();
+  try {
+    const answer = await fetch(file);
+    if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
+    return await answer.arrayBuffer();
+  } catch (error) {
+    throw new FontNotLoaded(error);
+  }
 };
 
-/** Puts fonts into one file, each of them once. */
-export const createFontResolver = (out: PDFDocument): ((spec: FontSpec, sample?: string, original?: OriginalFont) => Promise<PDFFont>) => {
-  const families = new Map<string, Promise<PDFFont>>();
+/** What is read, and not only a sign for how to read it. Of these alone somebody has to be told. */
+const isSeen = (character: string): boolean => !/[\s\p{C}\p{M}]/u.test(character);
+
+type EmbedFont = (spec: FontSpec, sample?: string, original?: OriginalFont) => Promise<PDFFont>;
+
+/** A font that the editor brings, before it is known whether it is needed. */
+interface Face {
+  letters: ReadonlySet<number>;
+  embed: () => Promise<PDFFont>;
+}
+
+/**
+ * Puts fonts into one file, each of them once. Where the chosen family lacks a letter, the one like it that lacks the fewest
+ * is taken, and `onMissing` hears which letters will not be in the file even so.
+ */
+export const createFontResolver = (out: PDFDocument, onMissing: (characters: string[]) => void = () => undefined): EmbedFont => {
+  const faces = new Map<string, Promise<Face>>();
+  const embedded = new Map<string, Promise<PDFFont>>();
   const bytesOf = new Map<string, Promise<Uint8Array | null>>();
-  const originals = new Map<string, Promise<PDFFont>>();
 
   const once = <T>(cache: Map<string, Promise<T>>, key: string, make: () => Promise<T>): Promise<T> => {
     const made = cache.get(key) ?? make();
@@ -94,22 +120,57 @@ export const createFontResolver = (out: PDFDocument): ((spec: FontSpec, sample?:
     return made;
   };
 
-  const family = (spec: FontSpec): Promise<PDFFont> =>
-    once(families, `${spec.family}-${spec.bold}-${spec.italic}`, async () => {
+  const faceOf = (spec: FontSpec): Promise<Face> => {
+    const key = `${spec.family}-${spec.bold}-${spec.italic}`;
+    return once(faces, key, async () => {
       const file = fontFileFor(spec);
-      return file ? out.embedFont(await fetchFont(file), { subset: true }) : out.embedFont(standardFontFor(spec));
+      if (!file) {
+        const name = standardFontFor(spec);
+        const letters = new Set(StandardFontEmbedder.for(name as Parameters<typeof StandardFontEmbedder.for>[0]).encoding.supportedCodePoints);
+        return { letters, embed: () => once(embedded, key, () => out.embedFont(name)) };
+      }
+      const bytes = await fetchFont(file);
+      const letters = new Set(fontkit.create(new Uint8Array(bytes)).characterSet);
+      return { letters, embed: () => once(embedded, key, () => out.embedFont(bytes, { subset: true })) };
     });
+  };
+
+  const family = async (spec: FontSpec, sample = ''): Promise<PDFFont> => {
+    const seen = [...new Set(sample)].filter(isSeen);
+    const tried = async (family: FontSpec['family']) => {
+      const face = await faceOf({ ...spec, family });
+      return { face, missing: seen.filter(character => !canWrite(face.letters, character)) };
+    };
+    let best = await tried(spec.family);
+    for (const like of familiesLike(spec.family)) {
+      if (!best.missing.length) break;
+      const other = await tried(like);
+      if (other.missing.length < best.missing.length) best = other;
+    }
+    if (best.missing.length) onMissing(best.missing);
+    return best.face.embed();
+  };
 
   return async (spec, sample, original) => {
     if (sample && original) {
       try {
         const bytes = await once(bytesOf, original.key, original.load);
         // Asked for every text: that the last one could be drawn says nothing about this one.
-        if (bytes && fontUsable(bytes, sample)) return await once(originals, original.key, () => out.embedFont(bytes, { subset: true }));
+        if (bytes && fontUsable(bytes, sample)) return await once(embedded, original.key, () => out.embedFont(bytes, { subset: true }));
       } catch {
         // A font that cannot be used again is what the family below is for.
       }
     }
-    return family(spec);
+    return family(spec, sample);
   };
+};
+
+const NAMED = 5;
+
+/** What to say of letters that are not in the file. */
+export const aboutMissing = (characters: readonly string[]): string => {
+  const named = characters.slice(0, NAMED).map(character => `“${character}”`);
+  const more = characters.length - named.length;
+  const last = more ? `${more} more` : named.length > 1 ? named.pop() : undefined;
+  return `${[named.join(', '), last].filter(Boolean).join(' and ')} could not be written, because the font does not have ${characters.length > 1 ? 'them' : 'it'}.`;
 };

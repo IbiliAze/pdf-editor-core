@@ -1,33 +1,41 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
 import type { CSSProperties } from 'react';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { cssFontFor, normRect, useDocument } from '../../document';
-import { useEditor, type RenderCtx } from '../../workspace';
+import { cssFontFor, normRect, unionRect, useDocument } from '../../document';
+import { goesToStyling, typingField, useEditor, type RenderCtx } from '../../workspace';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
 import { finishTextBox, typeInTextBox } from '../application/textBoxes';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import {
   HIGHLIGHT_COLOR,
   TEXT_LINE_HEIGHT,
+  WHITEOUT_COLOR,
   type HighlightElement,
   type ImageElement,
+  type LineMarkElement,
   type PathElement,
   type ShapeElement,
   type TextElement,
   type WhiteoutElement,
 } from '../domain/elements';
+import { strokeOf } from '../domain/lineMarks';
+//////////////////////////////////////////////////////////////////////////////////??STYLES
+import classes from './markup.module.css';
+//////////////////////////////////////////////////////////////////////////////??COMPONENTS
+import { CommentTools } from './CommentPaper';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 export function WhiteoutView({ el, ctx }: { el: WhiteoutElement; ctx: RenderCtx }) {
   return (
     <div
-      className={`el-whiteout${ctx.selected ? ' selected' : ''}`}
+      className={classes.movable}
+      data-selected={ctx.selected || undefined}
       style={{
         left: el.x * ctx.zoom,
         top: el.y * ctx.zoom,
         width: el.w * ctx.zoom,
         height: el.h * ctx.zoom,
-        background: el.color ?? '#ffffff',
+        background: el.color ?? WHITEOUT_COLOR,
       }}
       onPointerDown={e => ctx.on.pointerDown(e, el)}
     />
@@ -36,23 +44,57 @@ export function WhiteoutView({ el, ctx }: { el: WhiteoutElement; ctx: RenderCtx 
 
 export function HighlightView({ el, ctx }: { el: HighlightElement; ctx: RenderCtx }) {
   return (
-    <div
-      className={`el-highlight${ctx.selected ? ' selected' : ''}`}
-      style={{
-        left: el.x * ctx.zoom,
-        top: el.y * ctx.zoom,
-        width: el.w * ctx.zoom,
-        height: el.h * ctx.zoom,
-        background: el.color || HIGHLIGHT_COLOR,
-      }}
-      onPointerDown={e => ctx.on.pointerDown(e, el)}
-    />
+    <>
+      <div
+        className={`${classes.movable} ${classes.highlight}`}
+        data-selected={ctx.selected || undefined}
+        style={{
+          left: el.x * ctx.zoom,
+          top: el.y * ctx.zoom,
+          width: el.w * ctx.zoom,
+          height: el.h * ctx.zoom,
+          background: el.color || HIGHLIGHT_COLOR,
+        }}
+        onPointerDown={e => ctx.on.pointerDown(e, el)}
+        onDoubleClick={e => ctx.on.doubleClick(e, el)}
+      />
+      <CommentTools el={el} ctx={ctx} box={el} />
+    </>
+  );
+}
+
+/** A line under words or through them. All of their box can be pressed: the line alone is too thin for that. */
+export function LineMarkView({ el, ctx }: { el: LineMarkElement; ctx: RenderCtx }) {
+  const z = ctx.zoom;
+  const box = unionRect([...el.rects]);
+  if (!box) return null;
+  return (
+    <>
+      <svg
+        className={`${classes.movable} ${classes.lineMark}`}
+        data-selected={ctx.selected || undefined}
+        style={{ left: box.x * z, top: box.y * z, width: box.w * z, height: box.h * z }}
+        viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
+        preserveAspectRatio="none"
+      >
+        {el.rects.map((rect, i) => {
+          const { from, to, width } = strokeOf(rect, el.kind, el.turn);
+          return (
+            <g key={i}>
+              <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} onPointerDown={e => ctx.on.pointerDown(e, el)} onDoubleClick={e => ctx.on.doubleClick(e, el)} />
+              <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={el.color} strokeWidth={width} />
+            </g>
+          );
+        })}
+      </svg>
+      <CommentTools el={el} ctx={ctx} box={box} />
+    </>
   );
 }
 
 export function PathView({ el, ctx }: { el: PathElement; ctx: RenderCtx }) {
   return (
-    <svg className="draw-layer" width={ctx.page.width * ctx.zoom} height={ctx.page.height * ctx.zoom}>
+    <svg className={classes.drawing} width={ctx.page.width * ctx.zoom} height={ctx.page.height * ctx.zoom}>
       <polyline
         points={el.points.map(p => `${p.x * ctx.zoom},${p.y * ctx.zoom}`).join(' ')}
         fill="none"
@@ -61,7 +103,7 @@ export function PathView({ el, ctx }: { el: PathElement; ctx: RenderCtx }) {
         strokeLinecap="round"
         strokeLinejoin="round"
         opacity={el.marker ? 0.45 : 1}
-        className={ctx.selected ? 'selected-vector' : ''}
+        data-selected={ctx.selected ? 'line' : undefined}
         style={{ pointerEvents: ctx.tool === 'select' ? 'stroke' : 'none' }}
         onPointerDown={e => ctx.on.pointerDown(e, el)}
       />
@@ -87,12 +129,17 @@ export function TextElementView({ el, ctx }: { el: TextElement; ctx: RenderCtx }
     return (
       <textarea
         autoFocus
-        className="text-el editing"
+        {...typingField}
+        aria-label="Text"
+        className={`${classes.text} ${classes.editing}`}
+        data-text-box="typing"
         value={el.text}
         rows={Math.max(1, el.text.split('\n').length)}
         spellCheck={false}
         onChange={e => typeInTextBox(el.id, e.target.value)}
-        onBlur={() => finishTextBox(el.id)}
+        onBlur={event => {
+          if (!goesToStyling(event)) finishTextBox(el.id);
+        }}
         onPointerDown={e => e.stopPropagation()}
         onKeyDown={e => {
           if (e.key === 'Escape') finishTextBox(el.id);
@@ -104,7 +151,9 @@ export function TextElementView({ el, ctx }: { el: TextElement; ctx: RenderCtx }
 
   return (
     <div
-      className={`text-el${ctx.selected ? ' selected' : ''}`}
+      className={`${classes.text} ${classes.movable}`}
+      data-text-box
+      data-selected={ctx.selected || undefined}
       onPointerDown={e => ctx.on.pointerDown(e, el)}
       onDoubleClick={e => {
         e.stopPropagation();
@@ -139,7 +188,8 @@ export function ShapeView({ el, ctx }: { el: ShapeElement; ctx: RenderCtx }) {
 
   return (
     <svg
-      className={`el-shape${ctx.selected ? ' selected' : ''}`}
+      className={`${classes.movable} ${classes.shape}`}
+      data-selected={ctx.selected || undefined}
       style={{ left: left * z, top: top * z, width: width * z, height: height * z }}
       width={width * z}
       height={height * z}
@@ -212,7 +262,8 @@ export function ImageView({ el, ctx }: { el: ImageElement; ctx: RenderCtx }) {
   const asset = useDocument(s => s.assets[el.assetId]);
   return (
     <div
-      className={`el-image${ctx.selected ? ' selected' : ''}`}
+      className={`${classes.movable} ${classes.image}`}
+      data-selected={ctx.selected || undefined}
       style={{
         left: el.x * ctx.zoom,
         top: el.y * ctx.zoom,

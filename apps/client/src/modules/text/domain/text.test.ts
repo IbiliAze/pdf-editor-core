@@ -2,6 +2,7 @@
 import { lineBBox, viewTransform, type FontSpec } from '../../document/domain';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import { groupIntoBlocks } from './blocks';
+import { withLetterEdges } from './letterEdges';
 import { projectLines } from './lines';
 import { partialEdit } from './partialEdit';
 import type { RawItem } from './rawText';
@@ -149,6 +150,21 @@ describe('partialEdit', () => {
   it('redraws the whole run when nothing changed', () => {
     const line = twoSpans();
     expect(partialEdit(line, line.text, false).keep).toBe(0);
+  });
+
+  it('begins the new words where the old ones did, and not right behind the word before', () => {
+    // The gap is told with the word before it, and is not a part of its width.
+    const [far] = projectLines([item('Hello', 72, 700), item('world', 108, 700)], vp(), 'p1');
+    expect(far.spans.map(({ str }) => str)).toEqual(['Hello ', 'world']);
+    expect(partialEdit(far, 'Hello there', false)).toEqual({ keep: 6, offset: 35.5 });
+    // Where two pieces reach into each other nothing of the first is covered.
+    const [near] = projectLines([item('Hello ', 72, 700), item('world', 101, 700)], vp(), 'p1');
+    expect(partialEdit(near, 'Hello there', false).offset).toBe(29.5);
+    const glyphs = [...'heron stork'].map((text, i) => ({ text, from: [72 + i * 6, 700] as const, to: [78 + i * 6, 700] as const, unseen: true as const }));
+    const [line] = projectLines(withLetterEdges([item('heron stork', 72, 700)], glyphs), vp(), 'p1');
+    const { keep, offset } = partialEdit(line, 'heron crane', false);
+    expect(keep).toBe(6);
+    expect(offset).toBeCloseTo(35.5, 5);
   });
 
   it('never keeps more characters than the spans it verified', () => {

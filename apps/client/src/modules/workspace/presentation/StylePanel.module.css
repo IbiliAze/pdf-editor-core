@@ -1,0 +1,103 @@
+.style {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.size {
+  flex: 1;
+}
+
+.letter {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+}
+
+.letter[data-letter='Italic'] {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-style: italic;
+}
+
+.label {
+  margin-bottom: 6px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+/* A rim in the scheme's own grey, or white would be lost on white and black on black. */
+.colour,
+.anyColour {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--pdf-edge);
+  border-radius: 50%;
+  corner-shape: round;
+  cursor: pointer;
+}
+
+.colour[aria-pressed='true'],
+.anyColour[data-chosen] {
+  outline: 2px solid var(--pdf-text);
+  outline-offset: 2px;
+}
+
+.anyColour {
+  overflow: hidden;
+  background: none;
+  appearance: none;
+}
+
+.anyColour::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.anyColour::-webkit-color-swatch {
+  border: 0;
+}
+
+.anyColour::-moz-color-swatch {
+  border: 0;
+}
+
+/* Until a colour of somebody's own is chosen, the last one says that any can be. */
+.anyColour:not([data-chosen]) {
+  background: conic-gradient(var(--pdf-negative-fill), var(--pdf-brand-fill), var(--pdf-positive-fill), var(--pdf-accent-fill), var(--pdf-negative-fill));
+}
+
+.anyColour:not([data-chosen])::-webkit-color-swatch {
+  background: none !important;
+}
+
+.anyColour:not([data-chosen])::-moz-color-swatch {
+  background: none !important;
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  .colour,
+  .anyColour {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (forced-colors: active) {
+  .colour {
+    forced-color-adjust: none;
+  }
+}

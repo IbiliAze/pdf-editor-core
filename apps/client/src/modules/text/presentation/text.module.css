@@ -1,0 +1,63 @@
+/* The page's own text: what can be pressed, what covers it once it was changed, and the field it is typed in. */
+
+.hit {
+  cursor: text;
+  touch-action: manipulation;
+}
+
+.hit:hover {
+  outline: 1.5px solid var(--pdf-mark-line-hover);
+  background-color: var(--pdf-mark-line-wash);
+}
+
+.hit[data-line='block']:hover {
+  outline-color: var(--pdf-mark-block-hover);
+  background-color: var(--pdf-mark-block-wash);
+}
+
+.lineCover {
+  white-space: pre;
+}
+
+.lineCover span {
+  display: block;
+  white-space: pre;
+}
+
+[data-tool='select'] :is(.lineCover, .blockCover) {
+  cursor: pointer;
+}
+
+[data-tool='edittext'] .lineCover {
+  cursor: text;
+}
+
+[data-tool='edittext'] .lineCover:hover {
+  outline: 1.5px dashed var(--pdf-mark-line-hover);
+}
+
+[data-tool='editpara'] .blockCover:hover {
+  outline: 1.5px dashed var(--pdf-mark-block-hover);
+}
+
+/* The overlay takes no selection, so a field has to ask for it again or a browser refuses what is typed. */
+.lineEditor,
+.blockEditor {
+  z-index: 10;
+  border: 1.5px solid var(--pdf-mark-selection);
+  border-radius: 0;
+  outline: none;
+  box-shadow: var(--pdf-shadow-md);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.lineEditor {
+  white-space: pre;
+}
+
+.blockEditor {
+  overflow: hidden;
+  border-color: var(--pdf-mark-block);
+  resize: none;
+}

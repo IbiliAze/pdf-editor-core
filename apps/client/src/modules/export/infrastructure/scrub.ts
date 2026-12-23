@@ -34,7 +34,10 @@ import {
 } from 'pdf-lib';
 import type { PDFDocument, PDFObject, PDFPage } from 'pdf-lib';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import type { FormValue } from '../../document';
+import { fitAppearance, type FormValue, type Matrix } from '../../document';
+////////////////////////////////////////////////////////////////////////////////////?INFRA
+import { annotationsOn } from './annotations';
+import { isOff, onLayerOf } from './layers';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 export interface ScrubOptions {
@@ -42,6 +45,19 @@ export interface ScrubOptions {
   formValues: Record<string, FormValue>;
   /** field names the editor read on each source page, so it can redraw them */
   knownFields: (pageIndex: number) => Set<string>;
+  /** the boxes that nobody sees, by what they are called (`annotationsOn`): it offers none of them */
+  unseenBoxes?: ReadonlySet<string>;
+  /** fields that were taken away, by name: nothing of them comes along */
+  removedFields?: readonly string[];
+}
+
+export interface Scrubbed {
+  /** the form fields whose value is now part of the page */
+  filled: Set<string>;
+  /** what each of the annotations that are left was called before (`annotationsOn`) */
+  names: string[];
+  /** and each of those that are not */
+  dropped: string[];
 }
 
 const name = (n: string) => PDFName.of(n);
@@ -109,9 +125,13 @@ const MARKUP_KEYS = [
   'Open',
   'State',
   'StateModel',
+  'OC',
 ];
 
-const LINK_KEYS = ['Type', 'Subtype', 'Rect', 'Border', 'BS', 'C', 'F', 'H', 'QuadPoints'];
+/** A comment's window. Its words are the comment's, and those it has of its own no reader shows. */
+const POPUP_KEYS = ['Type', 'Subtype', 'Rect', 'F', 'Open'];
+
+const LINK_KEYS = ['Type', 'Subtype', 'Rect', 'Border', 'BS', 'C', 'F', 'H', 'QuadPoints', 'OC'];
 
 /** What a form or image may carry that is not part of what it shows. */
 const PRIVATE_KEYS = ['PieceInfo', 'Metadata', 'OPI', 'Ref', 'Alternates', 'StructParent', 'StructParents'];
@@ -300,39 +320,20 @@ const only = (doc: PDFDocument, from: PDFDict, keys: string[]): PDFDict => {
 };
 
 /** Paint a widget's appearance into the page where the widget sat. */
-function stamp(doc: PDFDocument, page: PDFPage, widget: PDFDict, ref: PDFObject): boolean {
+export function stamp(doc: PDFDocument, page: PDFPage, widget: PDFDict, ref: PDFObject): boolean {
   const stream = doc.context.lookup(ref);
   if (!(ref instanceof PDFRef) || !(stream instanceof PDFStream)) return false;
   const rect = widget.lookupMaybe(name('Rect'), PDFArray);
   const box = stream.dict.lookupMaybe(name('BBox'), PDFArray);
   if (!rect || !box) return false;
-  const [x1, y1, x2, y2] = numbersOf(rect);
-  const [bx1, by1, bx2, by2] = numbersOf(box);
   const matrix = stream.dict.lookupMaybe(name('Matrix'), PDFArray);
-  const [a, b, c, d, e, f] = matrix ? numbersOf(matrix) : [1, 0, 0, 1, 0, 0];
-  const corners = [
-    [bx1, by1],
-    [bx2, by1],
-    [bx1, by2],
-    [bx2, by2],
-  ].map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
-  const xs = corners.map(p => p[0]);
-  const ys = corners.map(p => p[1]);
-  const width = Math.max(...xs) - Math.min(...xs);
-  const height = Math.max(...ys) - Math.min(...ys);
-  if (!width || !height) return false;
-  const sx = Math.abs(x2 - x1) / width;
-  const sy = Math.abs(y2 - y1) / height;
+  const at = fitAppearance(numbersOf(box), (matrix ? numbersOf(matrix) : [1, 0, 0, 1, 0, 0]) as Matrix, numbersOf(rect));
+  if (!at) return false;
 
   stream.dict.set(name('Type'), name('XObject'));
   stream.dict.set(name('Subtype'), name('Form'));
-  const key = page.node.newXObject('Filled', ref);
-  page.pushOperators(
-    pushGraphicsState(),
-    concatTransformationMatrix(sx, 0, 0, sy, Math.min(x1, x2) - Math.min(...xs) * sx, Math.min(y1, y2) - Math.min(...ys) * sy),
-    drawObject(key),
-    popGraphicsState(),
-  );
+  const key = page.node.newXObject('Filled', onLayerOf(widget, ref));
+  page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...at), drawObject(key), popGraphicsState());
   return true;
 }
 
@@ -379,7 +380,8 @@ function drawBox(page: PDFPage, widget: PDFDict): void {
 
 /**
  * Turn a form widget into ink. Returns the field's name when the page now
- * shows its value, so it must not be drawn a second time.
+ * shows its value, so it must not be drawn a second time. `isOffered` when
+ * the editor shows it to be filled in.
  */
 function bake(
   doc: PDFDocument,
@@ -387,7 +389,7 @@ function bake(
   widget: PDFDict,
   pruner: Pruner,
   needsAppearances: boolean,
-  known: Set<string>,
+  isOffered: boolean,
   values: Record<string, FormValue>,
 ): string | null {
   if (numberOf(widget.lookup(name('F'))) & HIDDEN_OR_NO_VIEW) return null;
@@ -413,18 +415,55 @@ function bake(
   }
 
   const editable = kind === 'Tx' || kind === 'Ch';
-  if (editable && (field in values || (needsAppearances && known.has(field)))) {
-    drawBox(page, widget);
+  // Where the layer of a field is off nobody sees its answer, and written on the page it would be seen. One that was typed into it here is.
+  const isAnswered = field in values;
+  const isHidden = !(isAnswered && isOffered) && isOff(doc, widget.get(name('OC')));
+  if (editable && (isAnswered || (needsAppearances && isOffered && !isHidden))) {
+    // The answer it had before is not kept on such a layer either.
+    if (!isHidden) drawBox(page, widget);
     return null;
   }
-  return normal && stamp(doc, page, widget, normal) ? field : null;
+  return (normal && stamp(doc, page, widget, normal)) || isHidden ? field : null;
 }
 
 /**
- * Clean one page of a source document. Returns the names of the form fields
- * whose value is now part of the page.
+ * Ties the comments that are kept to one another again, by the objects that they are now: an answer to what it answers,
+ * and each to its window. What they pointed at on another page, or at nothing any more, they point at no longer. The state
+ * of a comment that is not there would be a comment of its own, so it goes as well.
  */
-export function scrubPage(doc: PDFDocument, pageIndex: number, opts: ScrubOptions): Set<string> {
+function tie(doc: PDFDocument, marks: ReadonlyMap<PDFDict, PDFRef>, called: ReadonlyMap<PDFDict, string>, keep: (dict: PDFDict, name: string) => PDFRef): void {
+  const { context } = doc;
+  for (const [annotation, ref] of marks) {
+    const copy = context.lookup(ref, PDFDict);
+    const answered = annotation.lookup(name('IRT'));
+    const parent = answered instanceof PDFDict ? marks.get(answered) : undefined;
+    if (parent) {
+      copy.set(name('IRT'), parent);
+      const kind = annotation.get(name('RT'));
+      if (kind) copy.set(name('RT'), kind);
+    }
+    const popup = annotation.lookup(name('Popup'));
+    if (!(popup instanceof PDFDict)) continue;
+    const own = only(doc, popup, POPUP_KEYS);
+    own.set(name('Parent'), ref);
+    copy.set(name('Popup'), keep(own, called.get(popup) ?? ''));
+  }
+}
+
+/** Whether something says what became of a comment, and that comment does not come along. */
+const isLostState = (annotation: PDFDict, marks: ReadonlySet<PDFDict>): boolean => {
+  if (!annotation.has(name('State'))) return false;
+  let node: PDFObject | undefined = annotation;
+  const seen = new Set<PDFObject>();
+  while (node instanceof PDFDict && node.has(name('State')) && !seen.has(node)) {
+    seen.add(node);
+    node = node.lookup(name('IRT'));
+  }
+  return !(node instanceof PDFDict && marks.has(node));
+};
+
+/** Clean one page of a source document. */
+export function scrubPage(doc: PDFDocument, pageIndex: number, opts: ScrubOptions): Scrubbed {
   const page = doc.getPage(pageIndex);
   const { node } = page;
   const { context } = doc;
@@ -436,8 +475,12 @@ export function scrubPage(doc: PDFDocument, pageIndex: number, opts: ScrubOption
   const text = streams.map(s => decode(s)).join('\n');
   const resources = pruner.resources(node.Resources(), [text]);
 
-  const annotations = node.Annots();
-  const found = annotations ? Array.from({ length: annotations.size() }, (_, i) => annotations.lookupMaybe(i, PDFDict)).filter((a): a is PDFDict => !!a) : [];
+  // One that the list names twice is still one.
+  const found = [...new Map(annotationsOn(page).flatMap(({ dict, name: called }) => (dict ? [[dict, called] as const] : [])))].map(([annotation, called]) => ({
+    annotation,
+    called,
+  }));
+  const comments = new Set(found.flatMap(({ annotation }) => (MARKUP.has(nameOf(annotation, 'Subtype') ?? '') ? [annotation] : [])));
 
   for (const [key] of node.entries()) {
     if (!PAGE_KEYS.includes(key.decodeText())) node.delete(key);
@@ -445,18 +488,29 @@ export function scrubPage(doc: PDFDocument, pageIndex: number, opts: ScrubOption
   node.set(name('Resources'), resources);
 
   const kept = context.obj([]) as PDFArray;
-  node.set(name('Annots'), kept);
+  const names: string[] = [];
+  const keep = (annotation: PDFDict, called: string): PDFRef => {
+    const ref = context.register(annotation);
+    kept.push(ref);
+    names.push(called);
+    return ref;
+  };
+  const marks = new Map<PDFDict, PDFRef>();
 
   const acroForm = doc.catalog.lookupMaybe(name('AcroForm'), PDFDict);
   const needsAppearances = acroForm?.lookup(name('NeedAppearances')) === PDFBool.True;
   const known = opts.knownFields(pageIndex);
-  const baked = new Set<string>();
+  const filled = new Set<string>();
 
-  for (const annotation of found) {
+  for (const { annotation, called } of found) {
     const subtype = nameOf(annotation, 'Subtype') ?? '';
     if (subtype === 'Widget') {
-      const done = bake(doc, page, annotation, pruner, needsAppearances, known, opts.formValues);
-      if (done != null) baked.add(done);
+      const field = fieldName(annotation);
+      if (opts.removedFields?.includes(field)) continue;
+      const isSeen = !opts.unseenBoxes?.has(called);
+      const done = bake(doc, page, annotation, pruner, needsAppearances, isSeen && known.has(field), opts.formValues);
+      // Another box of the same field may be seen, and has its answer still to come.
+      if (done != null && isSeen) filled.add(done);
     } else if (subtype === 'Link') {
       // Only web links survive: a link into the document would drag a copy of
       // its target page into the file, and would not work in the new one.
@@ -465,11 +519,14 @@ export function scrubPage(doc: PDFDocument, pageIndex: number, opts: ScrubOption
       if (!uri) continue;
       const link = only(doc, annotation, LINK_KEYS);
       link.set(name('A'), context.obj({ Type: 'Action', S: 'URI', URI: uri }));
-      kept.push(context.register(link));
-    } else if (MARKUP.has(subtype)) {
+      keep(link, called);
+    } else if (comments.has(annotation) && !isLostState(annotation, comments)) {
       pruner.appearances(annotation);
-      kept.push(context.register(only(doc, annotation, MARKUP_KEYS)));
+      marks.set(annotation, keep(only(doc, annotation, MARKUP_KEYS), called));
     }
   }
-  return baked;
+  tie(doc, marks, new Map(found.map(({ annotation, called }) => [annotation, called])), keep);
+  node.set(name('Annots'), kept);
+  const came = new Set(names);
+  return { filled, names, dropped: found.flatMap(({ called }) => (came.has(called) ? [] : [called])) };
 }

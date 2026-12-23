@@ -1,30 +1,31 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
 import { degrees } from 'pdf-lib';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import type { TextBand } from '../../document';
+import { windowOf, type TextBand } from '../../document';
 import { colorOf, drawDisplayText, sanitizeForFont, widthOf } from '../../export';
 import type { ExportCtx } from '../../workspace';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
+import { batesAt } from '../domain/bates';
 import { fillTemplate, inRange, numberSlot } from '../domain/layout';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
-/** Draw the watermark, page numbers, header and footer onto one page. */
+/** Draw the watermark, page numbers, Bates number, header and footer onto one page. */
 export async function drawDecorations(ctx: ExportCtx, index: number, total: number): Promise<void> {
   const { state } = ctx;
-  const { watermark, pageNumbers, header, footer } = state.decorations;
-  const { width, height } = ctx.modelPage;
+  const { watermark, pageNumbers, bates, header, footer } = state.decorations;
+  const shown = windowOf(ctx.modelPage);
   const fileName = state.fileName || 'document';
 
   if (watermark?.text && inRange(watermark.pages, index, total)) {
     const font = await ctx.embedFont(watermark.font, watermark.text);
     const text = sanitizeForFont(watermark.text, font);
     const textWidth = widthOf(font, text, watermark.size);
-    // Rotate about the page centre: place the baseline start so the text is
+    // Rotate about the middle of what is shown: place the baseline start so the text is
     // centred once the rotation is applied.
     const angle = watermark.angle;
     const rad = (angle * Math.PI) / 180;
-    const cx = width / 2;
-    const cy = height / 2;
+    const cx = shown.x + shown.w / 2;
+    const cy = shown.y + shown.h / 2;
     const halfW = textWidth / 2;
     const startX = cx - halfW * Math.cos(rad);
     const startY = cy - halfW * Math.sin(rad) + watermark.size * 0.35;
@@ -32,7 +33,7 @@ export async function drawDecorations(ctx: ExportCtx, index: number, total: numb
     ctx.page.drawText(text, {
       x: px,
       y: py,
-      size: watermark.size,
+      size: watermark.size / ctx.unit,
       font,
       color: colorOf(watermark.color),
       opacity: watermark.opacity,
@@ -41,9 +42,9 @@ export async function drawDecorations(ctx: ExportCtx, index: number, total: numb
   }
 
   if (pageNumbers?.template && inRange(pageNumbers.pages, index, total)) {
-    const font = await ctx.embedFont(pageNumbers.font, pageNumbers.template);
     const text = fillTemplate(pageNumbers.template, index, total, fileName, pageNumbers.startAt);
-    const slot = numberSlot(pageNumbers.position, width, height, pageNumbers.margin, pageNumbers.size);
+    const font = await ctx.embedFont(pageNumbers.font, text);
+    const slot = numberSlot(pageNumbers.position, shown, pageNumbers.margin, pageNumbers.size);
     drawDisplayText(ctx, text, {
       x: slot.x,
       y: slot.y,
@@ -53,6 +54,14 @@ export async function drawDecorations(ctx: ExportCtx, index: number, total: numb
       font,
       color: pageNumbers.color,
     });
+  }
+
+  // A page keeps its number in whatever file it leaves, so it is counted in the document and not in the file.
+  const number = bates && batesAt(bates, state.pages.indexOf(ctx.modelPage), state.pages.length);
+  if (bates && number) {
+    const font = await ctx.embedFont(bates.font, number);
+    const slot = numberSlot(bates.position, shown, bates.margin, bates.size);
+    drawDisplayText(ctx, number, { ...slot, size: bates.size, font, color: bates.color });
   }
 
   for (const [band, atTop] of [
@@ -66,14 +75,15 @@ export async function drawDecorations(ctx: ExportCtx, index: number, total: numb
       [band.right, 'right'],
     ];
     if (!parts.some(([t]) => t?.trim())) continue;
-    const font = await ctx.embedFont(band.font, parts.map(([t]) => t).join(' '));
-    const y = atTop ? band.margin : height - band.margin - band.size * 1.2;
+    const said = parts.map(([template]) => fillTemplate(template, index, total, fileName)).join(' ');
+    const font = await ctx.embedFont(band.font, said);
+    const { x, y, width } = numberSlot(atTop ? 'tl' : 'bl', shown, band.margin, band.size);
     for (const [template, align] of parts) {
       if (!template?.trim()) continue;
       drawDisplayText(ctx, fillTemplate(template, index, total, fileName), {
-        x: band.margin,
+        x,
         y,
-        width: width - band.margin * 2,
+        width,
         align,
         size: band.size,
         font,

@@ -23,6 +23,7 @@ interface BoxTool<E extends EditorElement & Rect> {
 /** A tool that draws a box: press, drag, let go. */
 export const boxTool = <E extends EditorElement & Rect>({ type, make, end, meant, finish = normRect, added, select = false }: BoxTool<E>): ToolBehaviour => ({
   cursor: 'crosshair',
+  draws: true,
   pointerDown: ctx => editor.set({ liveDraw: make(ctx) }),
   pointerMove: ctx => {
     const live = editor.get().liveDraw as E | null;

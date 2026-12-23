@@ -1,8 +1,12 @@
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { degrees, PDFDocument, StandardFonts } from 'pdf-lib';
 ////////////////////////////////////////////////////////////////////////////////////??TEST
-import { blankPages, editorWith } from '../../../test/editor';
-import { installEngine, openWritten, readBack } from '../../../test/engine';
+import { blankPages, editorWith, freshEditor } from '../../../test/editor';
+import { installEngine, openBytes, openWritten, readBack } from '../../../test/engine';
+import { contains } from '../../../test/pdfs';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { openDocument, type DocDecorations, type NumberPosition } from '../../document';
+import { openDocument, type DocDecorations, type NumberPosition, type Rect } from '../../document';
+import { redactRect } from '../../redaction';
 import { exportStateOf } from '../../export/application/exportState';
 import { buildPdf } from '../../export/infrastructure/buildPdf';
 ////////////////////////////////////////////////////////////////////////////////////////??
@@ -18,6 +22,18 @@ const pageNumbers = {
   color: '#000000',
   margin: 20,
   startAt: 1,
+  pages: 'all',
+};
+const bates = {
+  prefix: 'EX',
+  digits: 6,
+  first: 7,
+  suffix: '',
+  position: 'br' as NumberPosition,
+  font: HELVETICA,
+  size: 10,
+  color: '#000000',
+  margin: 20,
   pages: 'all',
 };
 const band = { left: '{filename}', center: '', right: '', font: HELVETICA, size: 10, color: '#000000', margin: 20, pages: 'all' };
@@ -48,8 +64,8 @@ describe('a watermark', () => {
     expect(turned.size).toBeCloseTo(40);
   });
 
-  it('gives up the letters its font does not have, and not the whole file', async () => {
-    expect((await exported({ watermark: { ...watermark, text: 'Dla Łukasza' } }, 1))[0].text).toBe('Dla ukasza');
+  it('is set in a font that has the letters its own lacks', async () => {
+    expect((await exported({ watermark: { ...watermark, text: 'Dla Łukasza' } }, 1))[0].text).toBe('Dla Łukasza');
     expect((await exported({ watermark: { ...watermark, text: 'Dla Łukasza', font: ARIMO } }, 1))[0].text).toBe('Dla Łukasza');
   });
 });
@@ -66,6 +82,46 @@ describe('page numbers', () => {
   ])('stand where they are put: %s', async (position, across, up) => {
     const [{ x, y }] = await exported({ pageNumbers: { ...pageNumbers, position } }, 1);
     expect([across(x), up(y)]).toEqual([true, true]);
+  });
+});
+
+describe('Bates numbers', () => {
+  it('stand on every page that gets one, each its own', async () => {
+    const found = await exported({ bates: { ...bates, pages: '1, 3' } }, 3);
+    expect(found.map(({ page, text }) => [page, text])).toEqual([
+      [1, 'EX000007'],
+      [3, 'EX000008'],
+    ]);
+    expect(found[0].x).toBeGreaterThan(300);
+    expect(found[0].y).toBeLessThan(40);
+  });
+
+  it('are those of the whole document when only some of its pages are written, so that no two files have the same', async () => {
+    editorWith([], blankPages(4));
+    openDocument.set({ decorations: { bates } });
+    const part = await readBack(await buildPdf(exportStateOf(), { pageIds: ['p3', 'p4'] }));
+    expect(part.map(({ text }) => text)).toEqual(['EX000009', 'EX000010']);
+  });
+
+  it('stand on a page that leaves as a picture too, over the picture', async () => {
+    editorWith([], blankPages(2));
+    openDocument.set({ decorations: { bates }, elements: [redactRect('p1', { x: 300, y: 250, w: 100, h: 50 })] });
+    expect((await readBack(await buildPdf(exportStateOf()))).map(({ text }) => text)).toEqual(['EX000007', 'EX000008']);
+  });
+
+  it('leave nothing of what was under a redaction, also when they stand on it', async () => {
+    // Standard letters, which stand in the file as themselves. The words are where the number comes.
+    const doc = await PDFDocument.create();
+    doc.addPage([400, 300]).drawText('MARKERWORD', { x: 300, y: 20, size: 12, font: await doc.embedFont(StandardFonts.Helvetica) });
+    const before = await doc.save();
+    expect(contains(before, 'MARKERWORD')).toBe(true);
+    freshEditor();
+    await openBytes(before);
+    const [{ id, width, height }] = openDocument.get().pages;
+    openDocument.set({ decorations: { bates }, elements: [redactRect(id, { x: 0, y: height - 60, w: width, h: 60 })] });
+    const after = await buildPdf(exportStateOf());
+    expect(contains(after, 'MARKERWORD')).toBe(false);
+    expect((await readBack(after)).map(({ text }) => text)).toEqual(['EX000007']);
   });
 });
 
@@ -93,5 +149,38 @@ describe('on a page that is turned', () => {
     // The top left corner of what is seen is the bottom left one of the page as it is in the file.
     expect(x).toBeLessThan(40);
     expect(y).toBeCloseTo(20, 1);
+  });
+});
+
+describe('on a page that was cropped', () => {
+  const everywhere: DocDecorations = {
+    watermark: { ...watermark, angle: 30 },
+    pageNumbers: { ...pageNumbers, position: 'tr' },
+    bates,
+    header: { ...band, right: '' },
+    footer: { ...band, center: 'foot', left: 'a' },
+  };
+  /** Where each of them stands, counted from the corner of what is shown, in the page as it is in the file. */
+  const standing = async (size: [number, number], rotate: number, crop?: Rect) => {
+    freshEditor();
+    const made = await PDFDocument.create();
+    made.addPage(size).setRotation(degrees(rotate));
+    // A page of a file that has none of its own words is as good as a blank one, and is turned as it says.
+    made.addPage(size).setRotation(degrees(rotate));
+    await openBytes(await made.save(), 'letter.pdf');
+    openDocument.set({ decorations: everywhere, pages: openDocument.get().pages.map(page => (crop ? { ...page, crop } : page)) });
+    const bytes = await buildPdf(exportStateOf());
+    const { x: left, y: foot } = (await PDFDocument.load(bytes)).getPage(1).getCropBox();
+    return (await readBack(bytes))
+      .filter(({ page }) => page === 2)
+      .map(({ text, x, y }) => ({ text, x: Math.round((x - left) * 10) / 10, y: Math.round((y - foot) * 10) / 10 }));
+  };
+
+  it.each([0, 90, 180, 270])('all of them stand by the edges of what is shown, on a page that is turned by %s', async rotate => {
+    const sideways = rotate % 180 === 90;
+    const cropped = await standing([600, 500], rotate, { x: 70, y: 45, w: 320, h: 260 });
+    const small = await standing(sideways ? [260, 320] : [320, 260], rotate);
+    expect(small.map(({ text }) => text)).toEqual(['DRAFT', 'Page 2 of 2', 'EX000008', 'letter', 'a', 'foot']);
+    expect(cropped).toEqual(small);
   });
 });

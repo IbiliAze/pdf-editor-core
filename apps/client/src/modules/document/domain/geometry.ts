@@ -60,4 +60,11 @@ export function rotatePointForPage(p: Point, delta: number, w: number, h: number
   return { ...p };
 }
 
+/** The same for a box. */
+export function rotateRectForPage({ x, y, w, h }: Rect, delta: number, width: number, height: number): Rect {
+  const a = rotatePointForPage({ x, y }, delta, width, height);
+  const b = rotatePointForPage({ x: x + w, y: y + h }, delta, width, height);
+  return normRect({ ...a, w: b.x - a.x, h: b.y - a.y });
+}
+
 export const addRotation = (r: Rotation, delta: number): Rotation => ((((r + delta) % 360) + 360) % 360) as Rotation;

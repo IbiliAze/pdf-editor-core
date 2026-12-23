@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { nid, normRect, type Point } from '../../document';
 import { addElement, boxTool, editor, type ToolBehaviour } from '../../workspace';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
+import { offerComment, startWriting } from './commenting';
 import { chooseImage, useSigning } from './images';
 import { placeTextBox } from './textBoxes';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
@@ -42,6 +43,7 @@ export const highlightTool = boxTool<HighlightElement>({
   type: 'highlight',
   make: ({ page, point }) => ({ id: nid(), type: 'highlight', pageId: page.id, ...point, w: 0, h: 0, color: HIGHLIGHT_COLOR }),
   meant: larger(2),
+  added: offerComment,
 });
 
 /** Movements smaller than this would make the file larger and the line no better. */
@@ -49,6 +51,7 @@ const PEN_STEP = 0.6;
 
 export const penTool: ToolBehaviour = {
   cursor: 'crosshair',
+  draws: true,
   pointerDown: ({ page, point }) => {
     const el: PathElement = { id: nid(), type: 'path', pageId: page.id, points: [point], color: editor.get().textStyle.color, width: 2 };
     editor.set({ liveDraw: el });
@@ -101,7 +104,9 @@ export const noteTool: ToolBehaviour = {
   cursor: 'copy',
   pointerDown: ({ page, point, event }) => {
     event.preventDefault();
-    addElement({ id: nid(), type: 'note', pageId: page.id, ...point, text: '', color: NOTE_COLOR });
+    const id = nid();
+    addElement({ id, type: 'note', pageId: page.id, ...point, text: '', color: NOTE_COLOR });
+    startWriting(id);
   },
 };
 

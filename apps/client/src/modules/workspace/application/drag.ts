@@ -56,7 +56,7 @@ export const dragTo = (pointer: Pointer & { shiftKey: boolean }): void => {
   const dy = py / zoom;
   const change = (el: EditorElement): EditorElement => {
     const kind = kindOf(el);
-    if (resize) return kind?.resize?.(el, resizedRect(resize.from, resize.handle, dx, dy, pointer.shiftKey)) ?? el;
+    if (resize) return kind?.resize?.(el, resizedRect(resize.from, resize.handle, dx, dy, pointer.shiftKey || kind.inProportion === true)) ?? el;
     return kind?.move?.(el, dx, dy) ?? el;
   };
   openDocument.get().setNow(s => ({ ...s, elements: base.map(el => (ids.has(el.id) ? change(el) : el)) }));

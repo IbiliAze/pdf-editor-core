@@ -1,0 +1,16 @@
+.match {
+  z-index: 8;
+  border: 1px solid var(--pdf-mark-match);
+  background-color: var(--pdf-mark-match-wash);
+  pointer-events: none;
+}
+
+.match[data-current] {
+  border-color: var(--pdf-mark-match-current);
+  background-color: var(--pdf-mark-match-current-wash);
+}
+
+.match[data-left-out] {
+  border-style: dashed;
+  background-color: transparent;
+}

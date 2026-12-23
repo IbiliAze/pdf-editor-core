@@ -15,9 +15,9 @@ export const forgetText = (): void => cache.clear();
 
 export const textReader: PageReader = {
   name: 'text',
-  read: async (pdfPage, viewport, page) => {
+  read: async (pdfPage, viewport, page, doc) => {
     const key = page.source.kind === 'pdf' ? `${page.source.docId}:${page.source.pageIndex}` : page.id;
-    const raw = cache.get(key) ?? (await extractRawItems(pdfPage));
+    const raw = cache.get(key) ?? (await extractRawItems(pdfPage, doc));
     cache.set(key, raw);
     const lines = projectLines(raw, viewport, page.id);
     return { text: { lines, blocks: groupIntoBlocks(lines) } };

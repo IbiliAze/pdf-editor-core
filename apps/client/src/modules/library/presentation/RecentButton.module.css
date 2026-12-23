@@ -1,0 +1,11 @@
+/* As the line under it, which leads to where problems are reported. */
+.button {
+  padding-inline: 10px;
+  color: var(--pdf-text-2);
+  font-size: 13px;
+  font-weight: 500;
+
+  @mixin hover {
+    color: var(--pdf-text);
+  }
+}

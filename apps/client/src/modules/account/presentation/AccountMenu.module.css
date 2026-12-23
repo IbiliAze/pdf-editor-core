@@ -1,0 +1,159 @@
+.account {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 5px 8px 5px 5px;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  color: var(--pdf-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+
+  @mixin hover {
+    background-color: var(--pdf-muted);
+  }
+}
+
+.account[data-folded] {
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+}
+
+.alone {
+  margin-inline: auto;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  corner-shape: round;
+  background-color: var(--pdf-brand-wash);
+  color: var(--pdf-brand-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.avatar[data-unconfirmed] {
+  background-color: var(--pdf-negative-wash);
+  color: var(--pdf-negative-ink);
+}
+
+.email,
+.file,
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account[data-folded] .email {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.name {
+  display: block;
+  font-weight: 600;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pdf-brand-ink);
+  font: inherit;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+  text-align: start;
+  cursor: pointer;
+}
+
+.downloads {
+  padding-top: 12px;
+  border-top: 1px solid var(--pdf-hairline);
+}
+
+.heading {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pdf-edge) transparent;
+  list-style: none;
+}
+
+/* It scrolls before anything in it is made lower (`theme/scrolling.test.ts`). */
+:where(.list > *) {
+  flex: none;
+}
+
+.list li {
+  display: flex;
+  flex-direction: column;
+}
+
+.file {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.news {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pdf-hairline);
+}

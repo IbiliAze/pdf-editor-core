@@ -21,6 +21,16 @@ function frameVectors(angleDeg: number) {
 
 const COVER_PAD = 0.6;
 
+/** A line as the page itself measures it. Where it begins is known in the page's units already. */
+const inPage = (line: Line, unit: number): Line => ({
+  ...line,
+  width: line.width / unit,
+  top: line.top / unit,
+  height: line.height / unit,
+  baseline: line.baseline / unit,
+  fontHeight: line.fontHeight / unit,
+});
+
 /** Cover an original run from `du` onwards and draw `text` in its place. */
 function coverAndDraw(
   ctx: ExportCtx,
@@ -70,15 +80,17 @@ function coverAndDraw(
 }
 
 export async function drawEdit(el: EditElement, ctx: ExportCtx): Promise<void> {
-  const line = ctx.linesById[el.lineId];
-  if (!line) return;
+  const shown = ctx.linesById[el.lineId];
+  if (!shown) return;
+  const { unit } = ctx;
+  const line = inPage(shown, unit);
   const spec = el.font ?? line.font;
-  const size = el.size ?? line.fontHeight;
+  const size = (el.size ?? shown.fontHeight) / unit;
   const tail = el.text.slice(el.keep ?? 0);
   const restyled = !!el.font || el.size != null || (!!el.baseColor && el.color !== el.baseColor);
   const font = await ctx.embedFont(spec, tail, restyled ? undefined : originalFont(ctx, line));
   const text = sanitizeForFont(tail, font);
-  const du = el.coverOffset ?? 0;
+  const du = (el.coverOffset ?? 0) / unit;
 
   coverAndDraw(ctx, line, {
     du,
@@ -92,15 +104,17 @@ export async function drawEdit(el: EditElement, ctx: ExportCtx): Promise<void> {
 }
 
 export async function drawBlockEdit(el: BlockEditElement, ctx: ExportCtx): Promise<void> {
-  const block = ctx.blocksById[el.blockId];
-  if (!block) return;
-  const lines = block.lineIds.map(id => ctx.linesById[id]).filter(Boolean) as Line[];
+  const shown = ctx.blocksById[el.blockId];
+  if (!shown) return;
+  const { unit } = ctx;
+  const block: TextBlock = { ...shown, width: shown.width / unit, pitch: shown.pitch / unit };
+  const lines = shown.lineIds.flatMap(id => (ctx.linesById[id] ? [inPage(ctx.linesById[id], unit)] : []));
   if (!lines.length) return;
 
   const first = lines[0];
   const spec = el.font ?? block.font;
-  const size = el.size ?? block.fontHeight;
-  const pitch = el.pitch ?? block.pitch;
+  const size = (el.size ?? shown.fontHeight) / unit;
+  const pitch = (el.pitch ?? shown.pitch) / unit;
   const restyled = !!el.font || el.size != null || (!!el.baseColor && el.color !== el.baseColor);
   const font = await ctx.embedFont(spec, el.text, restyled ? undefined : originalFont(ctx, first));
 

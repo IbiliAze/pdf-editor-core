@@ -23,7 +23,7 @@ let api: ReturnType<typeof createFakeApi>;
 
 beforeEach(() => {
   api = createFakeApi().install().on('getAccount', NOBODY);
-  useAccountDialog.setState({ view: null, email: '', waiting: null });
+  useAccountDialog.setState(useAccountDialog.getInitialState(), true);
 });
 
 const show = (view: AccountView, more?: Parameters<ReturnType<typeof dialog>['open']>[1]) => {
@@ -31,7 +31,7 @@ const show = (view: AccountView, more?: Parameters<ReturnType<typeof dialog>['op
   return renderApp(<AccountDialog />);
 };
 const type = (label: RegExp, value: string) => userEvent.type(screen.getByLabelText(label), value);
-const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
 describe('signing up', () => {
   const fillIn = async (): Promise<void> => {
@@ -135,9 +135,34 @@ describe('waiting for the email', () => {
   it('sends the email again, to the address that was typed', async () => {
     api.on('resendVerification', { body: { ok: true } });
     show('sent', { email: 'a@example.com' });
-    await press('Resend email');
+    await press('Send the email again');
     expect(await screen.findByText(new RegExp(`every ${EMAIL_AGAIN_MINUTES} minutes`))).toBeInTheDocument();
     expect(api.requests('resendVerification')[0].body).toEqual({ email: 'a@example.com' });
+  });
+});
+
+describe('an email that is sent again', () => {
+  const askAndLeave = async (leave: () => void) => {
+    let answer = (): void => undefined;
+    api.on('resendVerification', async () => {
+      await new Promise<void>(resolve => (answer = resolve));
+      return { body: { ok: true } };
+    });
+    show('sent', { email: 'a@example.com' });
+    await press('Send the email again');
+    act(leave);
+    answer();
+    await waitFor(() => expect(dialog().sentAt).not.toBeNull());
+  };
+
+  it('leaves whoever has gone on to sign in where they are', async () => {
+    await askAndLeave(() => dialog().open('signin'));
+    expect(dialog().view).toBe('signin');
+  });
+
+  it('does not open the dialog again once it was closed', async () => {
+    await askAndLeave(() => dialog().close());
+    expect(dialog().view).toBeNull();
   });
 });
 
@@ -184,12 +209,12 @@ describe('the account menu', () => {
   const openMenu = async () => userEvent.click(await screen.findByRole('button', { name: /@example.com/ }));
 
   it('offers to sign in when nobody is, and to delete the account when somebody is', async () => {
-    const { unmount } = renderApp(<AccountMenu />);
+    const { unmount } = renderApp(<AccountMenu folded={false} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
     expect(dialog().view).toBe('signin');
     unmount();
     api.on('getAccount', { body: { user } }).on('listDownloads', { body: { downloads: [] } });
-    renderApp(<AccountMenu />);
+    renderApp(<AccountMenu folded={false} />);
     await openMenu();
     expect(await screen.findByText('No downloads yet.')).toBeInTheDocument();
     await press('Delete account');
@@ -203,7 +228,7 @@ describe('the account menu', () => {
       .on('signOut', { body: { ok: true } });
     renderApp(
       <>
-        <AccountMenu />
+        <AccountMenu folded={false} />
         <AccountDialog />
       </>,
     );
@@ -230,7 +255,7 @@ describe('the account menu', () => {
       .on('getAccount', { body: { user: { ...user, marketingOptIn: true } } })
       .on('listDownloads', { body: { downloads: [] } })
       .on('putPreferences', { body: { user } });
-    renderApp(<AccountMenu />);
+    renderApp(<AccountMenu folded={false} />);
     await openMenu();
     const news = await screen.findByRole('checkbox', { name: 'News from Eight Mile' });
     expect(news).toBeChecked();

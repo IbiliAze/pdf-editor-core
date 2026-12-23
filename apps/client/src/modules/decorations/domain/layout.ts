@@ -1,5 +1,5 @@
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { parsePageRange, type FontSpec, type NumberPosition } from '../../document/domain';
+import { parsePageRange, type FontSpec, type NumberPosition, type Rect } from '../../document/domain';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 export interface DecorationSlot {
@@ -20,14 +20,14 @@ export function fillTemplate(template: string, index: number, total: number, fil
 
 export const inRange = (expr: string | undefined, index: number, total: number): boolean => parsePageRange(expr ?? 'all', total).includes(index);
 
-/** Where a page-number sits, given the page size and margin. */
-export function numberSlot(position: NumberPosition, width: number, height: number, margin: number, size: number): DecorationSlot {
+/** Where a page number sits, given what is shown of the page and how far from its edges. */
+export function numberSlot(position: NumberPosition, shown: Rect, margin: number, size: number): DecorationSlot {
   const top = position.startsWith('t');
   const align = position.endsWith('l') ? 'left' : position.endsWith('r') ? 'right' : 'center';
   return {
-    x: margin,
-    y: top ? margin : height - margin - size * 1.2,
-    width: width - margin * 2,
+    x: shown.x + margin,
+    y: shown.y + (top ? margin : shown.h - margin - size * 1.2),
+    width: shown.w - margin * 2,
     align,
   };
 }

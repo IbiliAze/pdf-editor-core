@@ -1,241 +1,108 @@
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { NativeSelect, Slider, Text, TextInput } from '@mantine/core';
+import { useId } from 'react';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { FAMILIES, familyLabel, useDocument, type FontFamily, type NumberPosition } from '../../document';
+import { FAMILIES, familyLabel, useDocument, type FontFamily, type PageNumbers, type TextBand, type Watermark } from '../../document';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
-import { defaultFont } from '../domain/layout';
+import { newBand, newBates, newPageNumbers, newWatermark } from '../domain/defaults';
+//////////////////////////////////////////////////////////////////////////////??COMPONENTS
+import NumberField, { tenths } from '../../../components/NumberField';
+import BatesFields from './BatesFields';
+import { ColourField, Decoration, PagesField, Row, WhereField, type Editing } from './Decoration';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
-const POSITIONS: [NumberPosition, string][] = [
-  ['tl', 'Top left'],
-  ['tc', 'Top centre'],
-  ['tr', 'Top right'],
-  ['bl', 'Bottom left'],
-  ['bc', 'Bottom centre'],
-  ['br', 'Bottom right'],
-];
+const PLACES = [
+  { place: 'left', label: 'On the left' },
+  { place: 'center', label: 'In the centre' },
+  { place: 'right', label: 'On the right' },
+] as const;
 
-/** Watermark, page numbers, header and footer, seen on every page as they are set. */
+const WatermarkFields = ({ value, change }: Editing<Watermark>) => {
+  const opacityId = useId();
+  return (
+    <>
+      <TextInput size="xs" label="Words" value={value.text} onChange={event => change({ text: event.currentTarget.value })} />
+      <Row>
+        <NumberField label="Size" {...tenths} min={8} max={300} value={value.size} onNumber={size => change({ size })} />
+        <NumberField label="Angle" min={-90} max={90} value={value.angle} onNumber={angle => change({ angle })} />
+      </Row>
+      <ColourField value={value.color} onColour={color => change({ color })} />
+      <div>
+        <Text id={opacityId} size="xs" fw={500} mb={8}>
+          Opacity
+        </Text>
+        <Slider
+          thumbProps={{ 'aria-labelledby': opacityId }}
+          min={5}
+          max={100}
+          label={percent => `${percent}%`}
+          value={Math.round(value.opacity * 100)}
+          onChange={percent => change({ opacity: percent / 100 })}
+        />
+      </div>
+      <PagesField value={value.pages} onPages={pages => change({ pages })} />
+    </>
+  );
+};
+
+const NumberFields = ({ value, change }: Editing<PageNumbers>) => (
+  <>
+    <TextInput
+      size="xs"
+      label="Words"
+      description="{n} is the page, {N} the last one."
+      value={value.template}
+      onChange={event => change({ template: event.currentTarget.value })}
+    />
+    <WhereField value={value.position} onWhere={position => change({ position })} />
+    <Row>
+      <NumberField label="Size" {...tenths} min={5} max={48} value={value.size} onNumber={size => change({ size })} />
+      <NumberField label="Starts at" min={1} max={99_999} value={value.startAt} onNumber={startAt => change({ startAt })} />
+    </Row>
+    <ColourField value={value.color} onColour={color => change({ color })} />
+  </>
+);
+
+const BandFields = ({ value, change }: Editing<TextBand>) => (
+  <>
+    {PLACES.map(({ place, label }) => (
+      <TextInput key={place} size="xs" label={label} value={value[place]} onChange={event => change({ [place]: event.currentTarget.value })} />
+    ))}
+    <Row>
+      <NativeSelect
+        size="xs"
+        label="Font"
+        data={FAMILIES.map(family => ({ value: family, label: familyLabel(family) }))}
+        value={value.font.family}
+        onChange={event => change({ font: { ...value.font, family: event.currentTarget.value as FontFamily } })}
+      />
+      <NumberField label="Size" {...tenths} min={5} max={48} value={value.size} onNumber={size => change({ size })} />
+    </Row>
+  </>
+);
+
+/** Watermark, page numbers, Bates numbers, header and footer, seen on every page as they are set. */
 export default function DecorationsSection() {
-  const decorations = useDocument(s => s.decorations);
-  const setDecorations = useDocument(s => s.setDecorations);
-  const { watermark, pageNumbers, header, footer } = decorations;
+  const { watermark, pageNumbers, bates, header, footer } = useDocument(s => s.decorations);
+  const set = useDocument(s => s.setDecorations);
 
   return (
     <>
-      <section className="panel-section">
-        <label className="checkline">
-          <input
-            type="checkbox"
-            checked={!!watermark}
-            onChange={e =>
-              setDecorations({
-                watermark: e.target.checked
-                  ? {
-                      text: 'DRAFT',
-                      font: { ...defaultFont, bold: true },
-                      size: 72,
-                      color: '#9ca3af',
-                      opacity: 0.25,
-                      angle: 45,
-                      pages: 'all',
-                    }
-                  : undefined,
-              })
-            }
-          />
-          <strong>Watermark</strong>
-        </label>
-        {watermark && (
-          <div className="panel-fields">
-            <input value={watermark.text} onChange={e => setDecorations({ watermark: { ...watermark, text: e.target.value } })} />
-            <div className="panel-row">
-              <label className="mini">
-                Size
-                <input
-                  type="number"
-                  min={8}
-                  max={300}
-                  value={watermark.size}
-                  onChange={e => setDecorations({ watermark: { ...watermark, size: Number(e.target.value) || 72 } })}
-                />
-              </label>
-              <label className="mini">
-                Angle
-                <input
-                  type="number"
-                  min={-90}
-                  max={90}
-                  value={watermark.angle}
-                  onChange={e => setDecorations({ watermark: { ...watermark, angle: Number(e.target.value) || 0 } })}
-                />
-              </label>
-              <label className="mini">
-                Colour
-                <input type="color" value={watermark.color} onChange={e => setDecorations({ watermark: { ...watermark, color: e.target.value } })} />
-              </label>
-            </div>
-            <label className="rangeline">
-              Opacity
-              <input
-                type="range"
-                min={5}
-                max={100}
-                value={Math.round(watermark.opacity * 100)}
-                onChange={e => setDecorations({ watermark: { ...watermark, opacity: Number(e.target.value) / 100 } })}
-              />
-            </label>
-            <label className="mini">
-              Pages
-              <input value={watermark.pages} onChange={e => setDecorations({ watermark: { ...watermark, pages: e.target.value } })} />
-            </label>
-          </div>
-        )}
-      </section>
-
-      <section className="panel-section">
-        <label className="checkline">
-          <input
-            type="checkbox"
-            checked={!!pageNumbers}
-            onChange={e =>
-              setDecorations({
-                pageNumbers: e.target.checked
-                  ? {
-                      template: 'Page {n} of {N}',
-                      position: 'bc',
-                      font: defaultFont,
-                      size: 9,
-                      color: '#6b7280',
-                      margin: 28,
-                      startAt: 1,
-                      pages: 'all',
-                    }
-                  : undefined,
-              })
-            }
-          />
-          <strong>Page numbers</strong>
-        </label>
-        {pageNumbers && (
-          <div className="panel-fields">
-            <input value={pageNumbers.template} onChange={e => setDecorations({ pageNumbers: { ...pageNumbers, template: e.target.value } })} />
-            <span className="hint">{'{n} is the page, {N} the last one.'}</span>
-            <select
-              value={pageNumbers.position}
-              onChange={e =>
-                setDecorations({
-                  pageNumbers: { ...pageNumbers, position: e.target.value as NumberPosition },
-                })
-              }
-            >
-              {POSITIONS.map(([v, label]) => (
-                <option key={v} value={v}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <div className="panel-row">
-              <label className="mini">
-                Size
-                <input
-                  type="number"
-                  min={5}
-                  max={48}
-                  value={pageNumbers.size}
-                  onChange={e =>
-                    setDecorations({
-                      pageNumbers: { ...pageNumbers, size: Number(e.target.value) || 9 },
-                    })
-                  }
-                />
-              </label>
-              <label className="mini">
-                Starts at
-                <input
-                  type="number"
-                  min={1}
-                  value={pageNumbers.startAt}
-                  onChange={e =>
-                    setDecorations({
-                      pageNumbers: { ...pageNumbers, startAt: Number(e.target.value) || 1 },
-                    })
-                  }
-                />
-              </label>
-              <label className="mini">
-                Colour
-                <input type="color" value={pageNumbers.color} onChange={e => setDecorations({ pageNumbers: { ...pageNumbers, color: e.target.value } })} />
-              </label>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {(['header', 'footer'] as const).map(which => {
-        const band = which === 'header' ? header : footer;
-        return (
-          <section className="panel-section" key={which}>
-            <label className="checkline">
-              <input
-                type="checkbox"
-                checked={!!band}
-                onChange={e =>
-                  setDecorations({
-                    [which]: e.target.checked
-                      ? {
-                          left: '',
-                          center: which === 'header' ? '{filename}' : '',
-                          right: '',
-                          font: defaultFont,
-                          size: 9,
-                          color: '#6b7280',
-                          margin: 28,
-                          pages: 'all',
-                        }
-                      : undefined,
-                  })
-                }
-              />
-              <strong>{which === 'header' ? 'Header' : 'Footer'}</strong>
-            </label>
-            {band && (
-              <div className="panel-fields">
-                {(['left', 'center', 'right'] as const).map(slot => (
-                  <input key={slot} placeholder={slot} value={band[slot]} onChange={e => setDecorations({ [which]: { ...band, [slot]: e.target.value } })} />
-                ))}
-                <div className="panel-row">
-                  <label className="mini grow">
-                    Font
-                    <select
-                      value={band.font.family}
-                      onChange={e =>
-                        setDecorations({
-                          [which]: { ...band, font: { ...band.font, family: e.target.value as FontFamily } },
-                        })
-                      }
-                    >
-                      {FAMILIES.map(f => (
-                        <option key={f} value={f}>
-                          {familyLabel(f)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="mini">
-                    Size
-                    <input
-                      type="number"
-                      min={5}
-                      max={48}
-                      value={band.size}
-                      onChange={e => setDecorations({ [which]: { ...band, size: Number(e.target.value) || 9 } })}
-                    />
-                  </label>
-                </div>
-              </div>
-            )}
-          </section>
-        );
-      })}
+      <Decoration title="Watermark" on={!!watermark} onSwitch={on => set({ watermark: on ? newWatermark() : undefined })}>
+        {watermark && <WatermarkFields value={watermark} change={patch => set({ watermark: { ...watermark, ...patch } })} />}
+      </Decoration>
+      <Decoration title="Page numbers" on={!!pageNumbers} onSwitch={on => set({ pageNumbers: on ? newPageNumbers() : undefined })}>
+        {pageNumbers && <NumberFields value={pageNumbers} change={patch => set({ pageNumbers: { ...pageNumbers, ...patch } })} />}
+      </Decoration>
+      <Decoration title="Bates numbers" on={!!bates} onSwitch={on => set({ bates: on ? newBates() : undefined })}>
+        {bates && <BatesFields value={bates} change={patch => set({ bates: { ...bates, ...patch } })} />}
+      </Decoration>
+      <Decoration title="Header" on={!!header} onSwitch={on => set({ header: on ? newBand('{filename}') : undefined })}>
+        {header && <BandFields value={header} change={patch => set({ header: { ...header, ...patch } })} />}
+      </Decoration>
+      <Decoration title="Footer" on={!!footer} onSwitch={on => set({ footer: on ? newBand() : undefined })}>
+        {footer && <BandFields value={footer} change={patch => set({ footer: { ...footer, ...patch } })} />}
+      </Decoration>
     </>
   );
 }

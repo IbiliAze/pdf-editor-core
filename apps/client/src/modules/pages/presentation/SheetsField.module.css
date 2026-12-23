@@ -1,0 +1,6 @@
+/* What belongs to the choice above it stands closer together than the questions do. */
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

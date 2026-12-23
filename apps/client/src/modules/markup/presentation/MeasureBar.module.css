@@ -1,0 +1,44 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--mantine-radius-lg);
+  pointer-events: auto;
+}
+
+.words {
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Its words go on in a second line before a button has to. */
+.bar[data-measuring] {
+  flex-wrap: nowrap;
+}
+
+.bar[data-measuring] > button {
+  flex: none;
+}
+
+.length {
+  display: flex;
+  gap: 4px;
+}
+
+.number {
+  width: 76px;
+}
+
+.unit {
+  width: 68px;
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  /* The controls are larger there, and so is the room their arrows take. */
+  .unit {
+    width: 88px;
+  }
+}

@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
-import { isPress } from './keys';
+import { ariaKeys, isPress, keyCaps } from './keys';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 const press = (key: string, held: Partial<Record<'metaKey' | 'ctrlKey' | 'shiftKey', boolean>> = {}) => ({
@@ -29,5 +29,24 @@ describe('isPress', () => {
     expect(isPress('mod++', press('+', { metaKey: true, shiftKey: true }))).toBe(true);
     expect(isPress('mod++', press('+', { metaKey: true }))).toBe(true);
     expect(isPress('mod+-', press('-', { metaKey: true }))).toBe(true);
+  });
+});
+
+describe('a shortcut as it is shown', () => {
+  it('is written as the keyboard has it', () => {
+    expect(keyCaps('mod+shift+z', true)).toEqual(['⇧', '⌘', 'Z']);
+    expect(keyCaps('mod+shift+z', false)).toEqual(['Ctrl', 'Shift', 'Z']);
+    expect(keyCaps('delete', true)).toEqual(['Delete']);
+  });
+
+  it('has the signs that are printed on the keys, and not those that a program hears', () => {
+    expect([keyCaps('mod+=', true), keyCaps('mod+-', false)]).toEqual([
+      ['⌘', '+'],
+      ['Ctrl', '−'],
+    ]);
+  });
+
+  it('is told to a screen reader in words', () => {
+    expect([ariaKeys('mod+k', true), ariaKeys('mod+shift+z', false), ariaKeys('delete', false)]).toEqual(['Meta+K', 'Control+Shift+Z', 'Delete']);
   });
 });

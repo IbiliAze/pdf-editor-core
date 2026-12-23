@@ -1,0 +1,65 @@
+/* With a tool that does something else in hand, what lies there is not in its way. */
+.box {
+  pointer-events: none;
+}
+
+:is([data-tool='select'], [data-tool='field']) .box:not([data-live]) {
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.box[data-kind='radio'] {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.box[data-live] {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 3px;
+  border: 1px solid var(--pdf-mark-field);
+  background-color: var(--pdf-mark-field-wash);
+}
+
+.hint {
+  overflow: hidden;
+  color: var(--pdf-mark-redaction);
+  font-size: 12px;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+.written {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin: auto;
+  padding: 0 3px;
+  white-space: pre;
+}
+
+.written[data-tick] {
+  justify-content: center;
+  padding: 0;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.written[data-lines] {
+  align-items: flex-start;
+  padding: 2px 3px;
+  line-height: 1.25;
+  white-space: pre-wrap;
+}
+
+.dot {
+  width: 50%;
+  height: 50%;
+  border-radius: 50%;
+  corner-shape: round;
+  background-color: currentcolor;
+}

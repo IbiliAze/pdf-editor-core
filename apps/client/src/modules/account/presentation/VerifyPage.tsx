@@ -7,7 +7,7 @@ import { apiError } from '../../../store/baseQuery';
 ////////////////////////////////////////////////////////////////////////////////////?INFRA
 import { useVerifyEmailMutation } from '../infrastructure/accountApi';
 //////////////////////////////////////////////////////////////////////////////??COMPONENTS
-import { BackToEditor, StandalonePage, tokenInAddress } from './StandalonePage';
+import { BackToEditor, Heading, StandalonePage, tokenInAddress, Words } from './StandalonePage';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 /** What the link in the confirmation email opens. */
@@ -28,22 +28,24 @@ const VerifyPage = () => {
   if (isSuccess)
     return (
       <StandalonePage>
-        <h1>Email confirmed</h1>
-        <p>Your account is ready. Go back to the editor to download your PDF.</p>
+        <Heading>Email confirmed</Heading>
+        <Words>Your account is ready. Go back to the editor to download your PDF.</Words>
         <BackToEditor />
       </StandalonePage>
     );
   if (isMissing || error)
     return (
       <StandalonePage>
-        <h1>That link did not work</h1>
-        <p>{isMissing ? 'That link is missing its confirmation code. Open it from the email again.' : apiError(error)?.message}</p>
+        <Heading>That link did not work</Heading>
+        <Words>{isMissing ? 'That link is missing its confirmation code. Open it from the email again.' : apiError(error)?.message}</Words>
         <BackToEditor />
       </StandalonePage>
     );
   return (
     <StandalonePage>
-      <p>Confirming your email…</p>
+      <Words>
+        <span role="status">Confirming your email…</span>
+      </Words>
     </StandalonePage>
   );
 };

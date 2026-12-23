@@ -1,0 +1,5 @@
+/* Above what scrolls, so that it stays where it is from one to the other. */
+.switch {
+  flex: none;
+  margin: 6px 16px 10px;
+}

@@ -60,12 +60,35 @@ const ALLOWED_EDGES: Record<string, readonly string[]> = {
   text: ['document', 'workspace', 'export'],
   markup: ['document', 'workspace', 'export'],
   forms: ['document', 'workspace', 'export'],
+  // The list of what was said about the document. What is said about a mark is kept with the mark, so `markup` has the rules for
+  // a comment, the name it is signed with and how one is written; what came with a file is read, answered and taken out here,
+  // and the exporter takes out what nothing names any more.
+  review: ['document', 'workspace', 'export', 'markup'],
   // The exporter asks it for the picture of a page, through the registry.
   redaction: ['document', 'workspace'],
   decorations: ['document', 'workspace', 'export'],
   pages: ['document', 'workspace', 'export'],
+  // A part of the Pages panel, which shows it through the registry. It names pages, and does nothing to them.
+  outline: ['document', 'workspace'],
   // Stands at the gate before every download.
   account: ['workspace', 'export'],
+  // Keeps the open document in this browser, and opens it again. It knows no other context: what one keeps with the document
+  // is in its snapshot.
+  library: ['document', 'workspace'],
+  // Writes the document as other kinds of file. Its pictures are drawn from the PDF that the exporter writes, and never from
+  // the original, or they would show what was redacted.
+  convert: ['document', 'workspace', 'export'],
+  // Reads another PDF beside the open one, and says what is different. It has the exporter write the open document as it is now
+  // and compares that file, or something that a feature adds would be missing. The words of both are found with the walk
+  // through a page that `text` makes. From `convert` it takes rules alone: what is a row, what is a column, and when a letter
+  // counts as covered by a redaction.
+  compare: ['document', 'workspace', 'export', 'text', 'convert'],
+  // What the document says of itself. It asks the exporter whether the original is kept, and with it what that says, and has
+  // it take out what nothing names any more: that is how a detail that was removed is gone from the bytes.
+  details: ['document', 'workspace', 'export'],
+  // Reads the words in pictures and gives them to the page's text, which is where Find and the redactions look. Whoever uses
+  // them knows no more than that a line was recognised.
+  recognition: ['document', 'workspace', 'export'],
   // Turns what was found into highlights and redactions.
   search: ['document', 'workspace', 'markup', 'redaction'],
 };

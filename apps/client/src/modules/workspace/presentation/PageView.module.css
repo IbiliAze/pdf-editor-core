@@ -1,0 +1,110 @@
+/*
+ * A page is a sheet of somebody's document: white in every theme, with square corners. What is drawn over it is in the
+ * colours of `CANVAS` in the tokens, which have to be seen on white and so follow no theme.
+ */
+.shell {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.label {
+  color: var(--pdf-dim);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.page {
+  position: relative;
+  background-color: var(--pdf-mark-page);
+  box-shadow: var(--pdf-shadow-md);
+}
+
+/*
+ * Clipped and not hidden: what is hidden can still be scrolled to, as the browser does for a field that takes the focus, and
+ * the page would then slide behind its window.
+ */
+.page[data-cropped] {
+  overflow: clip;
+}
+
+.canvas {
+  display: block;
+}
+
+/* A long press on a phone would otherwise select the words of the page's own interface. */
+.overlay {
+  position: absolute;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* A finger that draws must not scroll. With every other tool it does. */
+.overlay[data-draws] {
+  touch-action: none;
+}
+
+.overlay > *,
+.live > * {
+  position: absolute;
+}
+
+.live {
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Something that is selected, whichever context it belongs to. A drawn line has no box of its own to outline. */
+.overlay [data-selected='true'] {
+  outline: 1.5px solid var(--pdf-mark-selection);
+  outline-offset: 1px;
+}
+
+.overlay [data-selected='line'] {
+  filter: drop-shadow(0 0 2px var(--pdf-mark-selection-glow));
+}
+
+.handle {
+  z-index: 12;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid var(--pdf-mark-handle-rim);
+  border-radius: 50%;
+  corner-shape: round;
+  background-color: var(--pdf-mark-selection);
+  box-shadow: var(--pdf-shadow-sm);
+  touch-action: none;
+}
+
+/* Small to look at, and large enough for a finger. */
+.handle::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
+.handle:is([data-handle='nw'], [data-handle='se']) {
+  cursor: nwse-resize;
+}
+
+.handle:is([data-handle='ne'], [data-handle='sw']) {
+  cursor: nesw-resize;
+}
+
+.handle:is([data-handle='n'], [data-handle='s']) {
+  cursor: ns-resize;
+}
+
+.handle:is([data-handle='e'], [data-handle='w']) {
+  cursor: ew-resize;
+}
+
+.marquee {
+  z-index: 11;
+  border: 1px dashed var(--pdf-mark-marquee);
+  background-color: var(--pdf-mark-marquee-wash);
+  pointer-events: none;
+}

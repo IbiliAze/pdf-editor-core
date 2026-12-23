@@ -1,64 +1,33 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
-import { PDFArray, PDFHexString, PDFName, PDFNumber, PDFString } from 'pdf-lib';
+import { PDFArray, PDFHexString, PDFName, PDFNumber } from 'pdf-lib';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { hexToRgb01 } from '../../document';
 import type { ExportCtx } from '../../workspace';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import { NOTE_SIZE, type LinkElement, type NoteElement } from '../domain/elements';
-import { normalizeUrl } from '../domain/links';
+import { asciiUrl, normalizeUrl } from '../domain/links';
+////////////////////////////////////////////////////////////////////////////////////?INFRA
+import { colorArray, rectArray } from './drawMarks';
+import { writeComment } from './writeComments';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
-const colorArray = (ctx: ExportCtx, hex: string): PDFArray => {
-  const c = hexToRgb01(hex);
-  const arr = PDFArray.withContext(ctx.out.context);
-  arr.push(PDFNumber.of(c.r));
-  arr.push(PDFNumber.of(c.g));
-  arr.push(PDFNumber.of(c.b));
-  return arr;
-};
-
-const rectArray = (ctx: ExportCtx, r: { x: number; y: number; width: number; height: number }): PDFArray => {
-  const arr = PDFArray.withContext(ctx.out.context);
-  for (const n of [r.x, r.y, r.x + r.width, r.y + r.height]) arr.push(PDFNumber.of(n));
-  return arr;
-};
-
-const pdfDate = (d: Date): string => {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `D:${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`;
-};
-
-/**
- * Write a sticky note as a real /Text annotation, so readers show it as a
- * comment rather than as ink on the page.
- */
+/** Write a sticky note as a real /Text annotation, so readers show it as a comment rather than as ink on the page. */
 export async function drawNote(el: NoteElement, ctx: ExportCtx): Promise<void> {
-  const rect = ctx.rectToPdf(el.x, el.y, NOTE_SIZE, NOTE_SIZE);
-  const dict = ctx.out.context.obj({
-    Type: 'Annot',
-    Subtype: 'Text',
-    Name: 'Comment',
-    Rect: rectArray(ctx, rect),
-    Contents: PDFHexString.fromText(el.text ?? ''),
-    T: PDFHexString.fromText(el.author || 'Eight Mile PDF'),
-    C: colorArray(ctx, el.color),
-    M: PDFString.of(pdfDate(new Date())),
-    // Print, so the note survives a flatten in other software.
-    F: PDFNumber.of(4),
-    Open: false,
-  });
-  ctx.page.node.addAnnot(ctx.out.context.register(dict));
+  const Rect = rectArray(ctx, { x: el.x, y: el.y, w: NOTE_SIZE, h: NOTE_SIZE });
+  writeComment(ctx.page, { Subtype: 'Text', Name: 'Comment', Rect, C: colorArray(ctx, el.color), Open: false }, { ...el, text: el.text ?? '' }, el.id);
 }
 
+/** An address as a string that needs no escaping: a bracket without its other half would end a plain one too late, or too soon. */
+const written = (url: string): PDFHexString =>
+  PDFHexString.of(Array.from(asciiUrl(url), letter => letter.charCodeAt(0).toString(16).padStart(2, '0')).join(''));
+
 export async function drawLink(el: LinkElement, ctx: ExportCtx): Promise<void> {
-  const rect = ctx.rectToPdf(el.x, el.y, el.w, el.h);
   const border = PDFArray.withContext(ctx.out.context);
   for (const n of [0, 0, el.border ? 1 : 0]) border.push(PDFNumber.of(n));
 
   const base: Record<string, unknown> = {
     Type: 'Annot',
     Subtype: 'Link',
-    Rect: rectArray(ctx, rect),
+    Rect: rectArray(ctx, el),
     Border: border,
     F: PDFNumber.of(4),
   };
@@ -70,7 +39,7 @@ export async function drawLink(el: LinkElement, ctx: ExportCtx): Promise<void> {
     base.A = ctx.out.context.obj({
       Type: 'Action',
       S: 'URI',
-      URI: PDFString.of(normalizeUrl(url)),
+      URI: written(normalizeUrl(url)),
     });
   } else {
     const ref = ctx.refForPage(el.target.pageId);

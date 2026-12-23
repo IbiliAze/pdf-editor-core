@@ -39,9 +39,28 @@ export interface TextBand {
   pages: PageRange;
 }
 
+/**
+ * A number that runs through a bundle of documents, as courts and lawyers number them: every page has its own, always
+ * with the same number of digits.
+ */
+export interface BatesNumbers {
+  prefix: string;
+  digits: number;
+  /** The number of the first page that gets one. */
+  first: number;
+  suffix: string;
+  position: NumberPosition;
+  font: FontSpec;
+  size: number;
+  color: string;
+  margin: number;
+  pages: PageRange;
+}
+
 export interface DocDecorations {
   watermark?: Watermark;
   pageNumbers?: PageNumbers;
+  bates?: BatesNumbers;
   header?: TextBand;
   footer?: TextBand;
 }

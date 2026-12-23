@@ -1,10 +1,11 @@
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { create } from 'zustand';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
 import {
   indexOfPage,
   insertBlank as withBlank,
   movePages as moved,
   deletePages as without,
-  nid,
   openDocument,
   parsePageRange,
   rotatePages as turned,
@@ -15,7 +16,7 @@ import {
   type PAGE_SIZES,
 } from '../../document';
 import { download } from '../../export';
-import { AT_REST, editor, kindOf } from '../../workspace';
+import { AT_REST, copiesOf, editor, insertPdf, kindOf } from '../../workspace';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import { splitRanges } from '../domain/split';
 ////////////////////////////////////////////////////////////////////////////////////////??
@@ -51,15 +52,15 @@ export const movePages = (ids: readonly string[], toIndex: number): void =>
 export const duplicatePages = (ids: readonly string[]): void => {
   let last: string | null = null;
   openDocument.get().commit(s => {
-    const elements = [...s.elements];
+    const originals: EditorElement[] = [];
     const pages = s.pages.flatMap((page): Page[] => {
       if (!ids.includes(page.id)) return [page];
       const copy: Page = { ...page, id: sid('p') };
       last = copy.id;
-      for (const el of s.elements) if (el.pageId === page.id && !kindOf(el)?.pinned) elements.push({ ...el, id: nid(), pageId: copy.id });
+      for (const el of s.elements) if (el.pageId === page.id && !kindOf(el)?.pinned) originals.push({ ...el, pageId: copy.id });
       return [page, copy];
     });
-    return { ...s, pages, elements };
+    return { ...s, pages, elements: [...s.elements, ...copiesOf(originals, s.elements)] };
   });
   if (last) editor.set({ activePageId: last });
 };
@@ -80,6 +81,21 @@ const nameWith = (suffix: string): string => `${openDocument.get().fileName || '
 export const extractPages = async (ids: readonly string[]): Promise<void> => {
   const pageIds = openDocument.get().pages.flatMap(({ id }) => (ids.includes(id) ? [id] : []));
   if (pageIds.length) await download([{ pageIds, fileName: nameWith('extract') }]);
+};
+
+/** Whether somebody is being asked where to split. */
+export const useSplitting = create<{ open: boolean }>()(() => ({ open: false }));
+
+/** Asks for another PDF, and puts its pages after this one. */
+export const chooseInsertion = (afterPageId: string): void => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/pdf';
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (file) void insertPdf(file, afterPageId);
+  };
+  input.click();
 };
 
 /** Downloads a file for each range, or one for all of them. Pages are counted as they are shown, from 1. */

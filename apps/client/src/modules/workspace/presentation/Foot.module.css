@@ -1,0 +1,92 @@
+.foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.report {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--pdf-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+
+  @mixin hover {
+    background-color: var(--pdf-muted);
+    color: var(--pdf-text);
+  }
+}
+
+.foot[data-folded] .report {
+  justify-content: center;
+  align-self: center;
+  width: 40px;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.maker {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 4px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+
+  @mixin hover {
+    color: var(--pdf-text);
+  }
+}
+
+/* Eight Mile's own drawing of its mark, unaltered: never recoloured or clipped, and never under 32px, below which the
+   brand has a flat one. */
+.mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  background: url('./em-mark.svg') center / contain no-repeat;
+}
+
+.foot[data-folded] .row {
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* The controls stand nearest to the tools, and the maker last. */
+.foot[data-folded] .maker {
+  order: 1;
+  flex: none;
+}
+
+.foot[data-folded] .name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  .report {
+    min-height: 44px;
+  }
+}

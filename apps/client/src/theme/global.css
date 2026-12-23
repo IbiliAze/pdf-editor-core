@@ -1,0 +1,86 @@
+/*
+ * The rules that belong to the whole page rather than to one component: the ground, the ring around what has the focus,
+ * the net under reduced motion, and the levels of the glass. The corners are corners.css's. Imported by app/layout.tsx
+ * after Mantine's stylesheets. Selectors that swap variables start `:root[data-mantine-color-scheme]` twice or more, so
+ * they outrank the per-scheme variables Mantine writes.
+ */
+
+/* The page's ground, and the desk a document lies on. Mantine's body colour stays raised, for the fields. */
+html body {
+  background-color: var(--pdf-ground);
+  text-rendering: optimizeLegibility;
+}
+
+/* One focus ring for everything. The brand's amber is 1.9:1 on white, which nobody could see, so the ring has a colour of
+   its own, and Mantine's controls, which would draw theirs in the brand's, take it as well. */
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--pdf-focus);
+  outline-offset: 2px;
+}
+
+:root .mantine-focus-auto:focus-visible,
+:root .mantine-focus-always:focus {
+  outline-color: var(--pdf-focus);
+}
+
+/* Nothing moves for somebody who asked for reduced motion. Every stylesheet here starts its motion only under
+   `prefers-reduced-motion: no-preference` (`motion.test.ts`); this is the net under what Mantine leaves running: a
+   loader's dots, a toast's slide, a button's label while it loads. Important, because a toast's transition is written
+   inline. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Transparency: Reduced. Every pane nearly opaque, and those that blur under a light one. */
+:root[data-mantine-color-scheme][data-glass='reduced'] {
+  --pdf-glass-surface-bg: var(--pdf-glass-reduced-bg);
+  --pdf-glass-chrome-bg: var(--pdf-glass-reduced-bg);
+  --pdf-glass-raised-bg: var(--pdf-glass-reduced-bg);
+  --pdf-glass-overlay-bg: var(--pdf-glass-reduced-bg);
+  --pdf-glass-chrome-filter: var(--pdf-glass-reduced-filter);
+  --pdf-glass-raised-filter: var(--pdf-glass-reduced-filter);
+  --pdf-glass-overlay-filter: var(--pdf-glass-reduced-filter);
+}
+
+/* Transparency: Off. Solid panes, with no blur and no bright edge. */
+:root[data-mantine-color-scheme][data-glass='off'] {
+  --pdf-glass-surface-bg: var(--pdf-glass-surface-solid);
+  --pdf-glass-chrome-bg: var(--pdf-glass-chrome-solid);
+  --pdf-glass-raised-bg: var(--pdf-glass-raised-solid);
+  --pdf-glass-overlay-bg: var(--pdf-glass-overlay-solid);
+  --pdf-glass-chrome-filter: none;
+  --pdf-glass-raised-filter: none;
+  --pdf-glass-overlay-filter: none;
+  --pdf-glass-highlight: 0 0 0 0 transparent;
+}
+
+/* Off by itself, whatever the setting, for somebody who asked for less transparency or more contrast, and in forced
+   colours, which paint the system's ground in each pane's own alpha: unblurred, a see-through pane would show the page
+   beneath it. Safari does not report reduced transparency, so there the Transparency setting is the way to it. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root[data-mantine-color-scheme][data-mantine-color-scheme] {
+    --pdf-glass-surface-bg: var(--pdf-glass-surface-solid);
+    --pdf-glass-chrome-bg: var(--pdf-glass-chrome-solid);
+    --pdf-glass-raised-bg: var(--pdf-glass-raised-solid);
+    --pdf-glass-overlay-bg: var(--pdf-glass-overlay-solid);
+    --pdf-glass-chrome-filter: none;
+    --pdf-glass-raised-filter: none;
+    --pdf-glass-overlay-filter: none;
+    --pdf-glass-highlight: 0 0 0 0 transparent;
+  }
+}
+
+/* And off in a browser that cannot blur, which would show text over sharp content. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-mantine-color-scheme][data-mantine-color-scheme] {
+    --pdf-glass-surface-bg: var(--pdf-glass-surface-solid);
+    --pdf-glass-chrome-bg: var(--pdf-glass-chrome-solid);
+    --pdf-glass-raised-bg: var(--pdf-glass-raised-solid);
+    --pdf-glass-overlay-bg: var(--pdf-glass-overlay-solid);
+  }
+}

@@ -2,7 +2,7 @@
 import { blocksByIdOf, linesByIdOf, nid, openDocument, type EditorElement, type Rect } from '../../document';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
 import { AT_REST, editor } from './editorStore';
-import { kindOf, sessionKindOf } from './registry';
+import { kindOf, registry, sessionKindOf } from './registry';
 ////////////////////////////////////////////////////////////////////////////////////?TYPES
 import type { TextLookup } from './contracts';
 ////////////////////////////////////////////////////////////////////////////////////////??
@@ -14,6 +14,12 @@ export const commitSession = (): void => {
   const kind = sessionKindOf(session);
   if (kind) kind.commit(session);
   else editor.set({ session: null });
+};
+
+/** The same for what is being typed beside the pages as well: for when somebody downloads the document. Otherwise that stays unfinished. */
+export const commitTyped = (): void => {
+  commitSession();
+  for (const { commit } of registry().typing) commit();
 };
 
 export const addElement = (el: EditorElement, { select = true }: { select?: boolean } = {}): void => {
@@ -37,12 +43,22 @@ export const removeElements = (ids: readonly number[]): void => {
 
 export const deleteSelected = (): void => removeElements(editor.get().selectedIds);
 
+/** These once more, each with a number of its own and with whatever else its kind says has to be. */
+export const copiesOf = (originals: readonly EditorElement[], there: readonly EditorElement[]): EditorElement[] => {
+  const copies = originals.map((el): EditorElement => ({ ...el, id: nid() }));
+  const renewed = new Map<number, EditorElement>();
+  for (const type of new Set(copies.map(copy => copy.type))) {
+    const own = copies.filter(copy => copy.type === type);
+    for (const copy of kindOf(own[0])?.copied?.(own, there) ?? []) renewed.set(copy.id, copy);
+  }
+  return copies.map(copy => renewed.get(copy.id) ?? copy);
+};
+
 export const duplicateSelected = (): void => {
   const ids = new Set(editor.get().selectedIds);
-  const copies = openDocument.get().elements.flatMap(el => {
-    const moved = ids.has(el.id) ? kindOf(el)?.move?.(el, 12, 12) : undefined;
-    return moved ? [{ ...moved, id: nid() }] : [];
-  });
+  const { elements } = openDocument.get();
+  const moved = elements.flatMap(el => (ids.has(el.id) ? (kindOf(el)?.move?.(el, 12, 12) ?? []) : []));
+  const copies = copiesOf(moved, elements);
   if (!copies.length) return;
   addElements(copies);
   editor.set({ selectedIds: copies.map(copy => copy.id) });

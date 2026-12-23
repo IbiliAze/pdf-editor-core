@@ -1,17 +1,18 @@
-////////////////////////////////////////////////////////////////////////////////?USE-CASES
-import { useFormView } from '../application/formView';
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { Checkbox } from '@mantine/core';
+////////////////////////////////////////////////////////////////////////////////??CONTEXTS
+import { editor, useEditor } from '../../workspace';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 const FormFieldsSection = () => {
-  const show = useFormView(s => s.show);
+  const show = useEditor(s => s.showFields);
   return (
-    <section className="panel-section">
-      <label className="checkline">
-        <input type="checkbox" checked={show} onChange={event => useFormView.setState({ show: event.target.checked })} />
-        <strong>Show form fields</strong>
-      </label>
-      <span className="hint">Fillable fields are outlined on the page while this is on.</span>
-    </section>
+    <Checkbox
+      label="Show form fields"
+      description="Fillable fields are outlined on the page while this is on."
+      checked={show}
+      onChange={event => editor.set({ showFields: event.currentTarget.checked })}
+    />
   );
 };
 

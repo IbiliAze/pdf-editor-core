@@ -31,7 +31,7 @@ describe('the style that is shown', () => {
 
   it('is that of what is being typed before anything else', () => {
     editor.set({ selectedIds: [1], session: { ...typing } });
-    expect(shown()).toEqual({ ...TINOS, size: 12, color: '#00ff00' });
+    expect(shown()).toEqual({ ...TINOS, size: 11.6, color: '#00ff00' });
     editor.set({ session: { kind: 'element', id: 1 } });
     expect(shown().color).toBe('#ff0000');
   });

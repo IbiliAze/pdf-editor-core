@@ -1,0 +1,69 @@
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 34rem;
+  margin: auto;
+  padding: 12px;
+  border-radius: var(--mantine-radius-lg);
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 44px 28px 40px;
+  border: 2px dashed var(--pdf-edge);
+  border-radius: var(--mantine-radius-md);
+  text-align: center;
+}
+
+.card[data-dropping] .drop {
+  border-color: var(--pdf-brand-fill);
+  background-color: var(--pdf-brand-wash);
+}
+
+.logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 26rem;
+  margin: 0 0 6px;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.maker {
+  margin: 0;
+  padding: 14px 12px 6px;
+  color: var(--pdf-dim);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.maker a {
+  color: var(--pdf-brand-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drop {
+    transition:
+      border-color var(--pdf-dur-base) var(--pdf-ease-out),
+      background-color var(--pdf-dur-base) var(--pdf-ease-out);
+  }
+}

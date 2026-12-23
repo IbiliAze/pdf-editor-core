@@ -2,7 +2,7 @@
 const KEEP_MS = 4_000;
 
 /** Hands bytes to the browser as a download. */
-export const saveFile = (bytes: Uint8Array, name: string, mime: string): void => {
+export const saveFile = (bytes: Uint8Array | Blob, name: string, mime: string): void => {
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
   const link = document.createElement('a');
   link.href = url;

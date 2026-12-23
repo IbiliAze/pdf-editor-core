@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // nginx compresses in production.
   compress: false,
+  // No page shows a picture through Next, so the server that would make one in any size for anybody who asks is off. Its
+  // cache as well, or each request that it refuses would still try to make a folder on a disk that is read only.
+  images: { unoptimized: true, maximumDiskCacheSize: 0 },
   basePath: BASE_PATH,
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*`, basePath: false }];

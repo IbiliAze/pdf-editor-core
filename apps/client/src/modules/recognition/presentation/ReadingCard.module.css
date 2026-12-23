@@ -1,0 +1,43 @@
+/* At the left of the desk's foot: the right is where the cards of a download stand. */
+.card {
+  position: absolute;
+  z-index: 16;
+  bottom: 20px;
+  left: 20px;
+  box-sizing: border-box;
+  width: 260px;
+  padding: 12px 12px 16px 18px;
+  border-radius: var(--mantine-radius-lg);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.words {
+  margin: 2px 6px 12px 0;
+  color: var(--pdf-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A sheet and a download's card both rise from the foot of a phone, so it stands under the bar at the top, where a notice does. */
+@mixin smaller-than $mantine-breakpoint-md {
+  .card {
+    top: calc(var(--pdf-topbar) + 2 * var(--pdf-inset) + env(safe-area-inset-top, 0px));
+    right: var(--pdf-inset);
+    bottom: auto;
+    left: var(--pdf-inset);
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: reading-in var(--pdf-dur-arrive) var(--pdf-ease-out);
+  }
+
+  @keyframes reading-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}

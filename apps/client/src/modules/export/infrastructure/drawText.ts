@@ -63,7 +63,7 @@ export function drawDisplayText(ctx: ExportCtx, text: string, o: DisplayTextOpti
     ctx.page.drawText(lineText, {
       x: px,
       y: py,
-      size: o.size,
+      size: o.size / ctx.unit,
       font: o.font,
       color: colorOf(o.color),
       rotate: degrees(ctx.totalRotation),

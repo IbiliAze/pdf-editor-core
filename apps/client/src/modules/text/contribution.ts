@@ -1,4 +1,5 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { IconEdit } from '@eightmile/icons/dynamic';
 import { createElement } from 'react';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
 import type { FontSpec, TextStyle } from '../document';
@@ -11,11 +12,16 @@ import { textTool } from './application/tools';
 import type { BlockEditElement, BlockSession, EditElement, LineSession } from './domain/edits';
 ////////////////////////////////////////////////////////////////////////////////////?INFRA
 import { drawBlockEdit, drawEdit } from './infrastructure/drawEdits';
+import { blockEditHides, blockEditWords, editHides, editWords } from './infrastructure/editWords';
 import { forgetFonts } from './infrastructure/originalFont';
 //////////////////////////////////////////////////////////////////////////////??COMPONENTS
+import { IconParagraph } from '../../components/icons';
 import { BlockEditCover, EditCover } from './presentation/covers';
 import TextLayer from './presentation/TextLayer';
 ////////////////////////////////////////////////////////////////////////////////////////??
+
+/** A size as the style panel shows it. What a file gives is often 11.9552. */
+const inTenths = (size: number): number => Math.round(size * 10) / 10;
 
 const fontOf = ({ family, bold, italic }: FontSpec): FontSpec => ({ family, bold, italic });
 
@@ -34,13 +40,15 @@ const editKind: ElementKind<EditElement> = {
   layer: 10,
   render: (el, ctx) => createElement(EditCover, { el, ctx }),
   draw: drawEdit,
+  words: editWords,
+  hides: editHides,
   bounds: (el, { linesById }) => {
     const line = linesById[el.lineId];
     return line ? { x: line.x, y: line.top, w: line.width, h: line.height } : null;
   },
   style: (el, text) => {
     const line = text?.lines.find(({ id }) => id === el.lineId);
-    return { ...(el.font ?? line?.font), color: el.color, ...(line ? { size: Math.round(el.size ?? line.fontHeight) } : {}) };
+    return { ...(el.font ?? line?.font), color: el.color, ...(line ? { size: inTenths(el.size ?? line.fontHeight) } : {}) };
   },
   restyle: restyled,
 };
@@ -52,13 +60,15 @@ const blockEditKind: ElementKind<BlockEditElement> = {
   layer: 10,
   render: (el, ctx) => createElement(BlockEditCover, { el, ctx }),
   draw: drawBlockEdit,
+  words: blockEditWords,
+  hides: blockEditHides,
   bounds: (el, { blocksById }) => {
     const block = blocksById[el.blockId];
     return block ? { x: block.x, y: block.top, w: block.width, h: block.height } : null;
   },
   style: (el, text) => {
     const block = text?.blocks.find(({ id }) => id === el.blockId);
-    return { ...(el.font ?? block?.font), color: el.color, ...(block ? { size: Math.round(el.size ?? block.fontHeight) } : {}) };
+    return { ...(el.font ?? block?.font), color: el.color, ...(block ? { size: inTenths(el.size ?? block.fontHeight) } : {}) };
   },
   restyle: restyled,
 };
@@ -66,7 +76,7 @@ const blockEditKind: ElementKind<BlockEditElement> = {
 const typing = <S extends LineSession | BlockSession>(kind: S['kind'], commit: (session: S) => void): SessionKind<S> => ({
   kind,
   commit,
-  style: ({ font, size, color }) => ({ ...fontOf(font), size: Math.round(size), color }),
+  style: ({ font, size, color }) => ({ ...fontOf(font), size: inTenths(size), color }),
   restyle: (session, patch) => ({
     ...session,
     font: fontOf({ ...session.font, ...patch }),
@@ -89,7 +99,7 @@ export const text: Contribution = {
     {
       id: 'edittext',
       label: 'Edit text',
-      icon: 'T',
+      icon: IconEdit,
       group: 'text',
       order: 10,
       task: 'edit-text',
@@ -99,7 +109,7 @@ export const text: Contribution = {
     {
       id: 'editpara',
       label: 'Edit paragraph',
-      icon: '¶',
+      icon: IconParagraph,
       group: 'text',
       order: 11,
       behaviour: textTool,

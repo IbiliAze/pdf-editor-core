@@ -1,0 +1,55 @@
+/* It stands beside the desk and under the top bar, and the document never passes under it. */
+.panel {
+  display: flex;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--pdf-panel);
+  margin: calc(var(--pdf-topbar) + 2 * var(--pdf-inset)) var(--pdf-inset) var(--pdf-inset) 0;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-lg);
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 8px 8px 10px;
+}
+
+/* All of them in one row, whole: the one that is open by its name, and the others by their signs. */
+:root .tabs [role='tab']:not([data-active]) {
+  padding-inline: 8px;
+}
+
+.tabs [role='tab'] svg {
+  display: block;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    animation: panel-in var(--pdf-dur-arrive) var(--pdf-ease-out);
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+  }
+}

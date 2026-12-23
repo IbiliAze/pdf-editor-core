@@ -57,6 +57,7 @@ export const exportStateFor = async (doc: PDFDocument, extra: Partial<ExportStat
     formFields: {},
     formValues: {},
     decorations: {},
+    parts: {},
     assets: {},
     fileName: 'doc',
     ...extra,

@@ -1,0 +1,31 @@
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 6px 16px 18px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pdf-edge) transparent;
+}
+
+/* It scrolls before anything in it is made lower (`theme/scrolling.test.ts`). */
+:where(.body > *) {
+  flex: none;
+}
+
+.body[data-flush] {
+  gap: 0;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--pdf-hairline);
+}

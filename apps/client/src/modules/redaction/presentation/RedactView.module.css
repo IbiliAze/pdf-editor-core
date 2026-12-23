@@ -1,0 +1,10 @@
+.redaction {
+  outline: 1.5px dashed var(--pdf-mark-redaction-rim);
+  outline-offset: 1px;
+  background-color: var(--pdf-mark-redaction);
+}
+
+[data-tool='select'] .redaction {
+  cursor: move;
+  touch-action: none;
+}

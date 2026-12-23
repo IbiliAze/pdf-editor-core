@@ -1,0 +1,42 @@
+.sheet {
+  position: fixed;
+  z-index: 30;
+  inset-inline: calc(var(--pdf-inset) + env(safe-area-inset-left, 0px)) calc(var(--pdf-inset) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--pdf-tabbar-foot) + var(--pdf-tabbar) + var(--pdf-inset));
+  display: flex;
+  flex-direction: column;
+  max-width: 34rem;
+  /* What the desk leaves free of it: `Editor.module.css` has the same number. */
+  max-height: 52dvh;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-lg);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 2px 18px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    animation: sheet-in var(--pdf-dur-arrive) var(--pdf-ease-out);
+  }
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+}

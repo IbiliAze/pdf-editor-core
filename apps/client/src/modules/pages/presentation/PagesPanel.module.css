@@ -1,0 +1,137 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--mantine-radius-md);
+}
+
+.page[data-chosen] {
+  background-color: var(--pdf-brand-wash);
+}
+
+/* Where the pages that are dragged would go. */
+.page[data-drop]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10px;
+  height: 3px;
+  border-radius: 999px;
+  corner-shape: round;
+  background-color: var(--pdf-brand-fill);
+}
+
+.page[data-drop='before']::after {
+  top: -4px;
+}
+
+.page[data-drop='after']::after {
+  bottom: -4px;
+}
+
+/* A page is white with square corners, here as well. */
+.preview {
+  flex: none;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.page[data-chosen] .preview {
+  outline: 2px solid var(--pdf-brand-fill);
+  outline-offset: 2px;
+}
+
+/* The ring of the keyboard goes before the one of what is chosen. */
+.page .preview:focus-visible {
+  outline: 2px solid var(--pdf-focus);
+  outline-offset: 2px;
+}
+
+.side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.number {
+  color: var(--pdf-text-2);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.page[data-chosen] .number {
+  color: var(--pdf-brand-ink);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, 32px);
+  gap: 1px;
+}
+
+.mirrored {
+  transform: scaleX(-1);
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  /* A sheet is not high: one row of buttons, with their icons above their names. */
+  .buttons {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .buttons button {
+    height: 52px;
+    padding-inline: 4px;
+    border-radius: var(--mantine-radius-md);
+  }
+
+  .buttons :global(.mantine-Button-inner) {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .buttons :global(.mantine-Button-section) {
+    margin: 0;
+  }
+
+  /* As high as the button otherwise, which pushes the icon to its edge. */
+  .buttons :global(.mantine-Button-label) {
+    height: auto;
+  }
+
+  .actions {
+    grid-template-columns: repeat(3, 44px);
+    gap: 4px;
+  }
+
+  .actions button {
+    width: 44px;
+    height: 44px;
+  }
+}

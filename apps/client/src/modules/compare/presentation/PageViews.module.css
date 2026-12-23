@@ -1,0 +1,280 @@
+/*
+ * The pages are sheets of somebody's document: white in every theme, with square corners. What is marked on them is in the
+ * colours of `CANVAS` in the tokens, which have to be seen on white.
+ */
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 20px;
+  min-height: 44px;
+  padding: 4px 16px;
+  border-bottom: 1px solid var(--pdf-hairline);
+}
+
+.over {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.blend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.slider {
+  width: 160px;
+}
+
+.sizes {
+  display: flex;
+  align-items: center;
+}
+
+.size {
+  min-width: 48px;
+  color: var(--pdf-text-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.scroller {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background-color: var(--pdf-ground);
+}
+
+.scroller:focus-visible {
+  outline: 2px solid var(--pdf-focus);
+  outline-offset: -2px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  box-sizing: border-box;
+  width: calc(100% * var(--compare-size));
+  padding: 0 20px 32px;
+}
+
+.names {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-inline: -20px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--pdf-hairline);
+  background-color: var(--pdf-raised);
+}
+
+.document {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* The line is drawn as its marks are, so that they are told apart by more than their colour. */
+.role {
+  flex: none;
+  padding: 0 6px;
+  border: 1.5px solid var(--pdf-edge);
+  border-radius: var(--mantine-radius-xs);
+  font-weight: 600;
+}
+
+.document[data-role='earlier'] .role {
+  border-style: dashed;
+}
+
+.file {
+  overflow: hidden;
+  color: var(--pdf-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scroll-margin-top: 48px;
+}
+
+.name {
+  margin: 0;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+
+.beside {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 20px;
+}
+
+.page,
+.pile {
+  position: relative;
+  background-color: var(--pdf-mark-page);
+  box-shadow: var(--pdf-shadow-md);
+}
+
+.pile {
+  width: 100%;
+  max-width: calc(960px * var(--compare-size));
+  margin-inline: auto;
+  isolation: isolate;
+}
+
+.layer,
+.marks {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.marks {
+  pointer-events: none;
+}
+
+.marks .mark {
+  pointer-events: auto;
+}
+
+.layer[data-role='later'] {
+  opacity: var(--compare-blend);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* What is dark in one of them alone keeps its colour, and what is in both is nearly black. */
+.rows[data-coloured] .layer {
+  mix-blend-mode: multiply;
+}
+
+.rows[data-coloured] .canvas {
+  filter: grayscale(1);
+}
+
+.rows[data-coloured] .layer[data-role]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--pdf-mark-earlier);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.rows[data-coloured] .layer[data-role='later']::after {
+  background-color: var(--pdf-mark-later);
+}
+
+.none {
+  margin: 0;
+  padding: 32px 20px;
+  border: 1px dashed var(--pdf-edge);
+  border-radius: var(--mantine-radius-md);
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-sm);
+  text-align: center;
+}
+
+.mark {
+  position: absolute;
+  z-index: 1;
+  box-sizing: content-box;
+  margin: -1.5px;
+  border: 1.5px solid var(--pdf-mark-later);
+  border-radius: calc(2px * var(--pdf-corner-scale));
+  background-color: var(--pdf-mark-later-wash);
+  cursor: pointer;
+}
+
+.mark[data-role='earlier'] {
+  border-color: var(--pdf-mark-earlier);
+  border-style: dashed;
+  background-color: var(--pdf-mark-earlier-wash);
+}
+
+.mark[data-current] {
+  z-index: 2;
+  margin: -3px;
+  border-width: 3px;
+}
+
+/* The slider has a row to itself, and the rest shares one. */
+@mixin smaller-than $mantine-breakpoint-md {
+  .over {
+    display: contents;
+  }
+
+  .blend {
+    flex: 1 0 100%;
+  }
+
+  .slider {
+    flex: 1;
+  }
+
+  .sizes {
+    margin-inline-start: auto;
+  }
+
+  .rows {
+    padding-inline: 12px;
+  }
+
+  .names {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+
+  .beside,
+  .names {
+    gap: 10px;
+  }
+
+  .document {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .file {
+    max-width: 100%;
+  }
+}

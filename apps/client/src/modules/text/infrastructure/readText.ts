@@ -1,7 +1,10 @@
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { detectFont, type PDFPageProxy } from '../../document';
+import { detectFont, type PDFDocumentProxy, type PDFPageProxy } from '../../document';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
+import { withLetterEdges, type PlacedGlyph } from '../domain/letterEdges';
 import type { RawItem } from '../domain/rawText';
+////////////////////////////////////////////////////////////////////////////////////?INFRA
+import { readGlyphs } from './glyphs';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 interface PdfTextStyle {
@@ -10,20 +13,27 @@ interface PdfTextStyle {
   fontFamily?: string;
 }
 
+/** Without the glyphs it is only not known where in its piece a letter is. */
+const glyphsOf = async (page: PDFPageProxy, doc: PDFDocumentProxy): Promise<PlacedGlyph[]> => {
+  try {
+    return await readGlyphs(page, await doc.getOptionalContentConfig());
+  } catch {
+    return [];
+  }
+};
+
 /**
  * Pull every text item off a page in raw PDF space.
  *
  * The operator list is built first on purpose: pdf.js only publishes font
  * objects to `page.commonObjs` while building it, so without this the real
  * font names (and the embedded font bytes) are not available. The operator
- * list is cached by pdf.js, so the later render does not repeat the work.
+ * list is cached by pdf.js, so the later render does not repeat the work. A page
+ * whose list cannot be built is read all the same: the css family hint then
+ * stands in for the name of the font.
  */
-export async function extractRawItems(page: PDFPageProxy): Promise<RawItem[]> {
-  try {
-    await page.getOperatorList();
-  } catch {
-    // Not fatal: we fall back to the css family hint for font matching.
-  }
+export async function extractRawItems(page: PDFPageProxy, doc: PDFDocumentProxy): Promise<RawItem[]> {
+  const glyphs = await glyphsOf(page, doc);
   const textContent = await page.getTextContent();
   const items: RawItem[] = [];
   const nameCache = new Map<string, string>();
@@ -62,5 +72,5 @@ export async function extractRawItems(page: PDFPageProxy): Promise<RawItem[]> {
       hasEOL: !!item.hasEOL,
     });
   }
-  return items;
+  return withLetterEdges(items, glyphs);
 }

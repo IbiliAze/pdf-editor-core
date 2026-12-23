@@ -1,4 +1,5 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import { Button, Checkbox, NativeSelect, Tabs, TextInput } from '@mantine/core';
 import { useState } from 'react';
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
 import { openDocument, useDocument, type EditorElement } from '../../document';
@@ -19,13 +20,15 @@ export default function LinkDialogHost() {
 
 function LinkDialog({ element, onClose }: { element: LinkElement; onClose: () => void }) {
   const pages = useDocument(s => s.pages);
-  const [mode, setMode] = useState<'url' | 'page'>(element.target.kind);
+  const [kind, setKind] = useState<LinkTarget['kind']>(element.target.kind);
   const [url, setUrl] = useState(element.target.kind === 'url' ? element.target.url : '');
-  const [pageId, setPageId] = useState(element.target.kind === 'page' ? element.target.pageId : (pages[0]?.id ?? ''));
+  // The page it led to may have been deleted since.
+  const ledTo = element.target.kind === 'page' ? element.target.pageId : null;
+  const [pageId, setPageId] = useState((pages.find(({ id }) => id === ledTo) ?? pages[0])?.id ?? '');
   const [border, setBorder] = useState(element.border ?? false);
 
   const save = () => {
-    const target: LinkTarget = mode === 'url' ? { kind: 'url', url } : { kind: 'page', pageId };
+    const target: LinkTarget = kind === 'url' ? { kind: 'url', url } : { kind: 'page', pageId };
     openDocument.get().updateElement(element.id, el => ({ ...el, target, border }) as EditorElement);
     onClose();
   };
@@ -41,48 +44,40 @@ function LinkDialog({ element, onClose }: { element: LinkElement; onClose: () =>
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={remove}>
+          <Button variant="default" onClick={remove}>
             Remove
-          </button>
-          <button className="btn primary" onClick={save} disabled={mode === 'url' && !url.trim()}>
+          </Button>
+          <Button onClick={save} disabled={kind === 'url' && !url.trim()}>
             Save
-          </button>
+          </Button>
         </>
       }
     >
-      <div className="tabs">
-        <button className={`tab${mode === 'url' ? ' active' : ''}`} onClick={() => setMode('url')}>
-          Web address
-        </button>
-        <button className={`tab${mode === 'page' ? ' active' : ''}`} onClick={() => setMode('page')}>
-          Page in this file
-        </button>
-      </div>
-
-      <div className="auth-form">
-        {mode === 'url' ? (
-          <label>
-            Address
-            <input value={url} placeholder="example.com/handbook" onChange={e => setUrl(e.target.value)} />
-            <span className="hint">https:// is added when you leave it off.</span>
-          </label>
-        ) : (
-          <label>
-            Go to
-            <select value={pageId} onChange={e => setPageId(e.target.value)}>
-              {pages.map((p, i) => (
-                <option key={p.id} value={p.id}>
-                  Page {i + 1}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label className="checkline">
-          <input type="checkbox" checked={border} onChange={e => setBorder(e.target.checked)} />
-          Show a border around the link
-        </label>
-      </div>
+      <Tabs value={kind} onChange={value => setKind(value as LinkTarget['kind'])}>
+        <Tabs.List mb={14} aria-label="Where it leads">
+          <Tabs.Tab value="url">Web address</Tabs.Tab>
+          <Tabs.Tab value="page">Page in this file</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="url">
+          <TextInput
+            label="Address"
+            data-autofocus
+            placeholder="example.com/handbook"
+            description="https:// is added when you leave it off."
+            value={url}
+            onChange={event => setUrl(event.currentTarget.value)}
+          />
+        </Tabs.Panel>
+        <Tabs.Panel value="page">
+          <NativeSelect
+            label="Go to"
+            data={pages.map(({ id }, i) => ({ value: id, label: `Page ${i + 1}` }))}
+            value={pageId}
+            onChange={event => setPageId(event.currentTarget.value)}
+          />
+        </Tabs.Panel>
+      </Tabs>
+      <Checkbox label="Show a border around the link" checked={border} onChange={event => setBorder(event.currentTarget.checked)} />
     </Modal>
   );
 }

@@ -1,3 +1,5 @@
+////////////////////////////////////////////////////////////////////////////////??PACKAGES
+import type { Icon } from '@eightmile/icons';
 ////////////////////////////////////////////////////////////////////////////////////??TEST
 import { element } from '../../../test/pdfs';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
@@ -7,14 +9,18 @@ import type { Contribution, ExportStep } from './contracts';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 const NOTHING = () => null;
-const tool = (id: string, order: number) => ({ id, label: id, icon: '', hint: '', group: 'insert' as const, order });
+const tool = (id: string, order: number) => ({ id, label: id, icon: NOTHING as unknown as Icon, hint: '', group: 'insert' as const, order });
 const step = (name: string, at: ExportStep['at'], order: number) => ({ name, at, order, run: async () => undefined }) as unknown as ExportStep;
 
 describe('the registry', () => {
   it('puts what the contexts bring in order, whichever came first', () => {
     const { tools, panels, contexts } = buildRegistry([
-      { name: 'late', tools: [tool('c', 30)], panels: [{ id: 'z', label: '', title: '', order: 2, Component: NOTHING }] },
-      { name: 'early', tools: [tool('a', 10), tool('b', 20)], panels: [{ id: 'y', label: '', title: '', order: 1, Component: NOTHING }] },
+      { name: 'late', tools: [tool('c', 30)], panels: [{ id: 'z', label: '', icon: NOTHING as unknown as Icon, order: 2, Component: NOTHING }] },
+      {
+        name: 'early',
+        tools: [tool('a', 10), tool('b', 20)],
+        panels: [{ id: 'y', label: '', icon: NOTHING as unknown as Icon, order: 1, Component: NOTHING }],
+      },
     ]);
     expect(contexts).toEqual(['late', 'early']);
     expect(tools.map(({ id }) => id)).toEqual(['a', 'b', 'c']);

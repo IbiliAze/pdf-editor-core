@@ -1,7 +1,7 @@
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
-import { addRotation } from './geometry';
+import { addRotation, rotateRectForPage } from './geometry';
 import { sid } from './ids';
-import type { Page, Rotation } from './page';
+import { windowOf, type Page, type Rotation } from './page';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 /** Blank page presets, in PDF points. */
@@ -56,8 +56,7 @@ export function insertBlank(pages: Page[], afterId: string | null, size: 'same' 
   let width = 595.28;
   let height = 841.89;
   if (size === 'same' && ref) {
-    width = ref.width;
-    height = ref.height;
+    ({ w: width, h: height } = windowOf(ref));
   } else if (size !== 'same' && PAGE_SIZES[size]) {
     [width, height] = PAGE_SIZES[size];
   }
@@ -73,7 +72,7 @@ export function insertBlank(pages: Page[], afterId: string | null, size: 'same' 
   return { pages: [...pages.slice(0, at), page, ...pages.slice(at)], newId: page.id };
 }
 
-/** Rotate pages by a multiple of 90 degrees, swapping their display size. */
+/** Rotate pages by a multiple of 90 degrees, swapping their display size. What a page was cropped to turns with it. */
 export function rotatePages(pages: Page[], ids: string[], delta: number): Page[] {
   const set = new Set(ids);
   const swap = Math.abs(delta / 90) % 2 === 1;
@@ -84,6 +83,7 @@ export function rotatePages(pages: Page[], ids: string[], delta: number): Page[]
           rotation: addRotation(p.rotation, delta),
           width: swap ? p.height : p.width,
           height: swap ? p.width : p.height,
+          ...(p.crop && { crop: rotateRectForPage(p.crop, delta, p.width, p.height) }),
         }
       : p,
   );

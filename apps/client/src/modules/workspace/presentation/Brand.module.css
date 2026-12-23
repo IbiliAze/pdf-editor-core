@@ -1,0 +1,28 @@
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--pdf-text);
+  line-height: 1;
+  text-decoration: none;
+}
+
+.mark {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.name span {
+  color: var(--pdf-brand-ink);
+}

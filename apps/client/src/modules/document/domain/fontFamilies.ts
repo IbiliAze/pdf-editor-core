@@ -27,7 +27,7 @@ interface VariantFiles {
 interface FamilyDef {
   /** name shown in the font dropdown */
   label: string;
-  /** css stack used for on-page preview (see @font-face in styles.css) */
+  /** css stack used for on-page preview (see documentFonts.css) */
   css: string;
   /** built-in standard-14 fonts: [regular, bold, italic, boldItalic] */
   standard?: [StandardFontName, StandardFontName, StandardFontName, StandardFontName];
@@ -171,3 +171,9 @@ export function cssFontFor(spec: Partial<FontSpec> = {}): CssFont {
     fontStyle: spec.italic ? 'italic' : 'normal',
   };
 }
+
+/** A reader brings the standard fonts itself, and only with the letters of Western Europe. These look like them, and come along in the file. */
+const LIKE: Partial<Record<FontFamily, FontFamily>> = { Helvetica: 'Arimo', Times: 'Tinos', Courier: 'Cousine' };
+
+/** Where to look for a letter that a family lacks, the nearest first. Arimo has the most of them. */
+export const familiesLike = (family: FontFamily): FontFamily[] => [...new Set<FontFamily>([LIKE[family] ?? 'Arimo', 'Arimo'])].filter(like => like !== family);

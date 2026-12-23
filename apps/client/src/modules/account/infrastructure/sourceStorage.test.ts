@@ -32,4 +32,15 @@ describe('where a visitor came from', () => {
     arriveFrom('', 'not an address');
     expect(signUpSource()).toBeUndefined();
   });
+
+  it('is unknown when the browser keeps nothing, and that stops nobody', () => {
+    const blocked = () => {
+      throw new DOMException('Storage is blocked.', 'SecurityError');
+    };
+    const storage = Object.getPrototypeOf(sessionStorage) as Storage;
+    vi.spyOn(storage, 'setItem').mockImplementation(blocked);
+    vi.spyOn(storage, 'getItem').mockImplementation(blocked);
+    expect(() => arriveFrom('?utm_campaign=sept')).not.toThrow();
+    expect(signUpSource()).toBeUndefined();
+  });
 });

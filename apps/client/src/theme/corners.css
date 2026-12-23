@@ -1,0 +1,59 @@
+/*
+ * Continuous corners (ADR-0009, and the `continuous-corners` skill it comes from): every rounded rectangle has Apple's
+ * continuous corner, drawn as the closest CSS superellipse. `superellipse(1.4)` over 1.25 times the radius strays from
+ * Apple's curve by 0.004 of the radius and cuts as deep into the corner as a plain arc of the original radius, so a
+ * corner keeps its size. `CORNER` in the tokens holds both numbers, and `corners.test.tsx` holds this file to them.
+ *
+ * Imported by app/layout.tsx after Mantine's stylesheets and global.css. Every Mantine radius is multiplied by the
+ * scale in theme.ts, and a radius written by hand reads a Mantine radius or the scale. The scale is declared here and
+ * nowhere else: Mantine writes its variables resolver's `:root` after the stylesheets, so a scale there would undo the
+ * raise below. A browser without `corner-shape` (Safari and Firefox, for now) keeps the scale at 1 and draws the plain
+ * arcs of the original radii.
+ */
+
+:root {
+  --pdf-corner-scale: 1;
+}
+
+@supports (corner-shape: superellipse(1.4)) {
+  :root {
+    --pdf-corner-scale: 1.25;
+  }
+}
+
+/* Every element, at no specificity, so a rule that names a shape always wins. */
+:where(:root body *) {
+  corner-shape: superellipse(1.4);
+}
+
+/* A pseudo-element takes its element's shape: a button's loading veil and a switch's thumb are drawn on `::before`. */
+:where(:root body *)::before,
+:where(:root body *)::after {
+  corner-shape: inherit;
+}
+
+/*
+ * Circles and capsules stay round, and so does what is drawn inside them. The theme's default radius is xl (28), so
+ * every control Mantine draws without a radius of its own is a pill or a circle: buttons, icon buttons and close
+ * buttons, fields of one line and their sections, segmented controls, sliders, one-line tooltips, loaders and a toast's
+ * icon. A component given a `radius` writes it inline (`style*='radius:'`) and is a box like any other, unless that
+ * radius is xl, the pill step: a checkbox, a field of several lines, an alert. A menu's items and every paper, dialog and
+ * toast are rounded rectangles. The editor's own circles and pills say `corner-shape: round` beside their radius
+ * (`corners.test.tsx`).
+ */
+:where(:root)
+  :where(
+    .mantine-Button-root:not([style*='radius:']),
+    .mantine-ActionIcon-root:not([style*='radius:']),
+    .mantine-CloseButton-root:not([style*='radius:']),
+    .mantine-Input-wrapper:not([style*='radius:']) :is(.mantine-Input-input:not(textarea), .mantine-Input-section, .mantine-NumberInput-control),
+    .mantine-SegmentedControl-root:not([style*='radius:']),
+    .mantine-SegmentedControl-root:not([style*='radius:']) :is(.mantine-SegmentedControl-indicator, .mantine-SegmentedControl-label),
+    .mantine-Slider-root *,
+    .mantine-Tooltip-tooltip:not([style*='radius:']):not([data-multiline]),
+    .mantine-Loader-root,
+    .mantine-Loader-root *,
+    .mantine-Notification-icon
+  ) {
+  corner-shape: round;
+}

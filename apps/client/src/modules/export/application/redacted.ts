@@ -24,9 +24,11 @@ export interface RedactedSplit {
  * what stays over them. Elements stack on screen in the order they were added,
  * so anything older than a redaction is beneath it. Edited text is the
  * document's own and always goes under. A note or link cannot be pictured, so
- * one that a later redaction touches is left out altogether.
+ * one that a later redaction touches is left out altogether. Of a mark with a
+ * comment only the words cannot be: one that is touched goes under without
+ * them, and any other stays on top with them.
  */
-export function splitRedacted(state: ExportState, pageId: string): RedactedSplit {
+export function splitRedacted(state: Pick<ExportState, 'elements' | 'linesById' | 'blocksById'>, pageId: string): RedactedSplit {
   const own = state.elements.filter(el => el.pageId === pageId);
   const covered: EditorElement[] = [];
   const onTop: EditorElement[] = [];
@@ -36,7 +38,7 @@ export function splitRedacted(state: ExportState, pageId: string): RedactedSplit
     const later = own.slice(i + 1).filter(other => kindOf(other)?.redacts);
     if (kind.pageText) covered.push(el);
     else if (!later.length) onTop.push(el);
-    else if (!kind.annotation) covered.push(el);
+    else if (!kind.annotation && !kind.speaks?.(el)) covered.push(el);
     else {
       const lookup = { linesById: state.linesById, blocksById: state.blocksById };
       const area = kind.bounds?.(el, lookup);
@@ -45,6 +47,7 @@ export function splitRedacted(state: ExportState, pageId: string): RedactedSplit
         return !area || !box || overlaps(area, box);
       });
       if (!hidden) onTop.push(el);
+      else if (!kind.annotation) covered.push(el);
     }
   });
   return { covered, onTop };

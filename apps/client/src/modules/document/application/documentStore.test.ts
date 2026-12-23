@@ -6,7 +6,7 @@ import { element } from '../../../test/pdfs';
 import { openDocument } from './documentStore';
 import { extendDocument } from './extensions';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
-import { addRotation, totalRotation, type Page, type Snapshot } from '../domain';
+import { addRotation, nid, totalRotation, type Page, type Snapshot, type StoredDocument } from '../domain';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 const box = (id: number, pageId = 'p1') => element({ id, type: 'whiteout', pageId, x: 0, y: 0, w: 10, h: 10 });
@@ -28,10 +28,13 @@ describe('opening a document', () => {
   it('takes the place of what was open, history and all', async () => {
     await openWritten([{ lines: [['First', 40, 200]] }], 'first.pdf');
     get().setFormValue('name', 'Ada');
-    const [before] = Object.values(get().sources);
+    const { documentId: first, sources } = get();
+    const [before] = Object.values(sources);
     const destroyed = vi.spyOn(before.pdfjs, 'destroy');
     await openWritten([{ lines: [['Second', 40, 200]] }], 'second.pdf');
     expect(get()).toMatchObject({ fileName: 'second', formValues: {}, past: [], loading: false });
+    expect(get().documentId).toMatch(/^[0-9a-f]{32}$/);
+    expect(get().documentId).not.toBe(first);
     expect(Object.keys(get().sources)).not.toContain(before.id);
     expect(destroyed).toHaveBeenCalledOnce();
   });
@@ -70,6 +73,103 @@ describe('adding another file', () => {
     expect(get().pages).toHaveLength(3);
     expect(get().pages[0]).toBe(first);
   });
+
+  it('leaves another document alone that was opened while the file was still being read', async () => {
+    const other = fileOf(await (await written([{ lines: [] }])).save(), 'other.pdf');
+    let goOn = () => {};
+    extendDocument({ readers: [], forget: [], makeWay: [() => new Promise(resolve => (goOn = () => resolve(s => ({ ...s, formValues: { a: 'b' } }))))] });
+    await openWritten([{ lines: [] }]);
+    const adding = get().addSource(await second());
+    await vi.waitFor(() => expect(goOn.toString()).toContain('resolve('));
+    await get().openFile(other);
+    const { pages, sources } = get();
+    goOn();
+    expect(await adding).toBe(0);
+    expect(get()).toMatchObject({ fileName: 'other', pages, sources, formValues: {}, past: [] });
+    expect(Object.keys(get().sources)).toHaveLength(1);
+  });
+});
+
+describe('opening what was kept', () => {
+  /** A document as it lies in the browser: the bytes of its files and pictures, and what was made of them. */
+  const stored = async (over: Partial<StoredDocument> = {}): Promise<StoredDocument & { snapshot: Snapshot }> => {
+    await openWritten([{ lines: [['Kept', 40, 200]] }, { lines: [] }], 'kept.pdf');
+    const { sources, pages } = get();
+    const [{ pdfjs: _pdfjs, ...source }] = Object.values(sources);
+    const picture = { id: 'img-1', bytes: new Uint8Array([1, 2, 3]).buffer, mime: 'image/png' as const, width: 3, height: 2 };
+    const kept: Snapshot = { pages: pages.toReversed(), elements: [box(70, pages[0].id)], formValues: { name: 'Ada' }, decorations: {}, parts: {} };
+    get().closeDocument();
+    return { documentId: 'd1', fileName: 'kept', sources: [source], assets: [picture], lastNid: 80, ...over, snapshot: { ...kept, ...over.snapshot } };
+  };
+
+  it('brings back its pages, what was added, and its pictures, with nothing to undo', async () => {
+    const kept = await stored();
+    await get().openStored(kept);
+    expect(get().snapshot()).toEqual(kept.snapshot);
+    expect(get()).toMatchObject({ documentId: 'd1', fileName: 'kept', past: [], future: [], loading: false });
+    expect(get().assets['img-1']).toMatchObject({ width: 3, height: 2, url: expect.stringMatching(/^blob:/) });
+    await get().ensureAllPageText();
+    expect(get().pageText[kept.snapshot.pages[1].id].lines).toMatchObject([{ text: 'Kept' }]);
+  });
+
+  it('gives a new element no number that the document has, in use or taken away since', async () => {
+    await get().openStored(await stored());
+    expect(nid()).toBe(81);
+    await get().openStored(await stored({ lastNid: undefined, snapshot: { elements: [box(200)] } }));
+    expect(nid()).toBe(201);
+  });
+
+  it('bears that an older release kept less', async () => {
+    const { snapshot, ...rest } = await stored();
+    await get().openStored({ ...rest, snapshot: { pages: snapshot.pages } });
+    expect(get().snapshot()).toEqual({ pages: snapshot.pages, elements: [], formValues: {}, decorations: {}, parts: {} });
+  });
+
+  it('leaves what was open when it cannot be read, and holds on to nothing', async () => {
+    const kept = await stored();
+    await openWritten([{ lines: [] }], 'first.pdf');
+    const damaged = { ...kept.sources[0], id: 'src-2', bytes: new Uint8Array([1, 2, 3]).buffer };
+    await expect(get().openStored({ ...kept, sources: [...kept.sources, damaged] })).rejects.toThrow();
+    expect(get()).toMatchObject({ fileName: 'first', loading: false });
+  });
+
+  it('takes no reading of a page from before for one of its own', async () => {
+    const kept = await stored();
+    await get().openStored(kept);
+    const [{ id }] = kept.snapshot.pages;
+    const releases: ((words: string) => void)[] = [];
+    const read = () => new Promise<object>(resolve => releases.push(words => resolve({ text: { lines: [words], blocks: [] } })));
+    extendDocument({ readers: [{ name: 'slow', read }], forget: [] });
+    const before = get().ensurePageText(id);
+    await vi.waitFor(() => expect(releases).toHaveLength(1));
+    await get().openStored(kept);
+    const after = get().ensurePageText(id);
+    await vi.waitFor(() => expect(releases).toHaveLength(2));
+    releases[0]('before');
+    await before;
+    expect(get().pageText).toEqual({});
+    releases[1]('after');
+    await after;
+    expect(get().pageText[id]).toEqual({ lines: ['after'], blocks: [] });
+  });
+});
+
+describe('adding another file', () => {
+  it('asks each context to make room for it, and is one step with what they change', async () => {
+    await openWritten([{ lines: [] }]);
+    const seen: string[] = [];
+    const makeWay = (id: number) => async (source: { name: string }) => {
+      seen.push(source.name);
+      return (s: Snapshot) => ({ ...s, elements: [...s.elements, box(id)] });
+    };
+    extendDocument({ readers: [], forget: [], makeWay: [makeWay(1), makeWay(2)] });
+    const before = get().snapshot();
+    await get().addSource(fileOf(await (await written([{ lines: [] }])).save(), 'more.pdf'));
+    expect(seen).toEqual(['more', 'more']);
+    expect(get()).toMatchObject({ pages: [{}, {}], elements: [{ id: 1 }, { id: 2 }], past: [before] });
+    get().undo();
+    expect(get().snapshot()).toEqual(before);
+  });
 });
 
 describe('closing', () => {
@@ -80,8 +180,17 @@ describe('closing', () => {
     const [{ pdfjs }] = Object.values(get().sources);
     vi.spyOn(pdfjs, 'destroy').mockRejectedValue(new Error('gone already'));
     get().closeDocument();
-    expect(get()).toMatchObject({ pages: [], sources: {}, fileName: '' });
+    expect(get()).toMatchObject({ pages: [], sources: {}, fileName: '', documentId: '' });
     expect(forget).toHaveBeenCalledOnce();
+  });
+
+  it('lets the pictures go as well', async () => {
+    editorWith();
+    get().addAsset({ id: 'img-1', bytes: new ArrayBuffer(1), mime: 'image/png', url: 'blob:picture', width: 1, height: 1 });
+    const revoked = vi.spyOn(URL, 'revokeObjectURL');
+    get().closeDocument();
+    expect(get().assets).toEqual({});
+    expect(revoked).toHaveBeenCalledExactlyOnceWith('blob:picture');
   });
 });
 
@@ -201,6 +310,16 @@ describe('undo and redo', () => {
     expect(get().redo()).toBe(false);
   });
 
+  it('take back what a context keeps with the document', () => {
+    get().setParts({ outline: ['Contents'] } as never);
+    expect(get().snapshot().parts).toEqual({ outline: ['Contents'] });
+    get().undo();
+    expect(get().parts).toEqual({});
+    get().redo();
+    get().closeDocument();
+    expect(get().parts).toEqual({});
+  });
+
   it('make no step of a change that changes nothing', () => {
     get().commit(s => s);
     expect(get().past).toEqual([]);
@@ -221,6 +340,47 @@ describe('undo and redo', () => {
     expect(get().elements).toMatchObject([{ x: 0 }, { x: 7 }]);
     get().undo();
     expect(get().elements).toMatchObject([{ x: 0 }, { x: 0 }]);
+  });
+});
+
+describe('text that is kept with the document and is in no file', () => {
+  const kept = {
+    name: 'kept',
+    addTo: (text: { lines: unknown[] }, page: Page, parts: object) =>
+      words(parts) ? { ...text, lines: [`${page.id}: ${words(parts)}`] } : { ...text, lines: [] },
+  };
+  const words = (parts: object): string => (parts as { spec?: string }).spec ?? '';
+  const say = (spec?: string): void => get().setParts({ spec } as never);
+  beforeEach(() => {
+    editorWith([], blankPages(2));
+    extendDocument({ readers: [kept as never], forget: [] });
+  });
+
+  it('is there as soon as its page is read', async () => {
+    say('heron');
+    await get().ensurePageText('p1');
+    expect(get().pageText).toEqual({ p1: { lines: ['p1: heron'], blocks: [] } });
+  });
+
+  it('comes and goes with the step that kept it, on the pages that were read', async () => {
+    await get().ensurePageText('p1');
+    say('heron');
+    expect(get().pageText).toEqual({ p1: { lines: ['p1: heron'], blocks: [] } });
+    say('grebe');
+    get().undo();
+    expect(get().pageText.p1.lines).toEqual(['p1: heron']);
+    get().undo();
+    expect(get().pageText.p1.lines).toEqual([]);
+    get().redo();
+    expect(get().pageText.p1.lines).toEqual(['p1: heron']);
+  });
+
+  it('is not asked for again by a change to something else', async () => {
+    await get().ensurePageText('p1');
+    say('heron');
+    const before = get().pageText;
+    get().commit(s => ({ ...s, elements: [box(1)] }));
+    expect(get().pageText).toBe(before);
   });
 });
 

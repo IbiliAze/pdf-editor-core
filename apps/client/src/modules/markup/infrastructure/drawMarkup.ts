@@ -6,9 +6,7 @@ import { colorOf, drawDisplayText, sanitizeForFont, widthOf } from '../../export
 import type { ExportCtx } from '../../workspace';
 //////////////////////////////////////////////////////////////////////////////////??DOMAIN
 import {
-  HIGHLIGHT_COLOR,
   TEXT_LINE_HEIGHT,
-  type HighlightElement,
   type ImageElement,
   type PathElement,
   type ShapeElement,
@@ -41,15 +39,6 @@ export async function drawWhiteout(el: WhiteoutElement, ctx: ExportCtx): Promise
   });
 }
 
-export async function drawHighlight(el: HighlightElement, ctx: ExportCtx): Promise<void> {
-  ctx.page.drawRectangle({
-    ...ctx.rectToPdf(el.x, el.y, el.w, el.h),
-    color: colorOf(el.color || HIGHLIGHT_COLOR),
-    opacity: 0.45,
-    blendMode: BlendMode.Multiply,
-  });
-}
-
 export async function drawPath(el: PathElement, ctx: ExportCtx): Promise<void> {
   for (let i = 1; i < el.points.length; i++) {
     const [ax, ay] = ctx.toPdf(el.points[i - 1].x, el.points[i - 1].y);
@@ -57,7 +46,7 @@ export async function drawPath(el: PathElement, ctx: ExportCtx): Promise<void> {
     ctx.page.drawLine({
       start: { x: ax, y: ay },
       end: { x: bx, y: by },
-      thickness: el.width,
+      thickness: el.width / ctx.unit,
       color: colorOf(el.color),
       lineCap: LineCapStyle.Round,
       ...(el.marker ? { opacity: 0.45, blendMode: BlendMode.Multiply } : {}),
@@ -70,13 +59,14 @@ const ARROW_HEAD = 3.2;
 export async function drawShape(el: ShapeElement, ctx: ExportCtx): Promise<void> {
   const stroke = colorOf(el.color);
   const fill = el.fill ? colorOf(el.fill) : undefined;
+  const strokeWidth = el.strokeWidth / ctx.unit;
 
   if (el.shape === 'rect') {
     const r = ctx.rectToPdf(el.x, el.y, el.w, el.h);
     ctx.page.drawRectangle({
       ...r,
       borderColor: stroke,
-      borderWidth: el.strokeWidth,
+      borderWidth: strokeWidth,
       borderOpacity: el.opacity,
       ...(fill ? { color: fill, opacity: el.opacity } : { opacity: 0 }),
     });
@@ -91,7 +81,7 @@ export async function drawShape(el: ShapeElement, ctx: ExportCtx): Promise<void>
       xScale: r.width / 2,
       yScale: r.height / 2,
       borderColor: stroke,
-      borderWidth: el.strokeWidth,
+      borderWidth: strokeWidth,
       borderOpacity: el.opacity,
       ...(fill ? { color: fill, opacity: el.opacity } : { opacity: 0 }),
     });
@@ -103,7 +93,7 @@ export async function drawShape(el: ShapeElement, ctx: ExportCtx): Promise<void>
   ctx.page.drawLine({
     start: { x: ax, y: ay },
     end: { x: bx, y: by },
-    thickness: el.strokeWidth,
+    thickness: strokeWidth,
     color: stroke,
     opacity: el.opacity,
   });
@@ -112,10 +102,10 @@ export async function drawShape(el: ShapeElement, ctx: ExportCtx): Promise<void>
     const dx = bx - ax;
     const dy = by - ay;
     const len = Math.hypot(dx, dy);
-    if (len < 0.5) return;
+    if (len < 0.5 / ctx.unit) return;
     const ux = dx / len;
     const uy = dy / len;
-    const size = Math.max(4, el.strokeWidth * ARROW_HEAD);
+    const size = Math.max(4 / ctx.unit, strokeWidth * ARROW_HEAD);
     // Two short strokes back from the tip read as an arrowhead at any weight
     // and need no filled path.
     for (const sign of [1, -1]) {
@@ -124,7 +114,7 @@ export async function drawShape(el: ShapeElement, ctx: ExportCtx): Promise<void>
       ctx.page.drawLine({
         start: { x: bx, y: by },
         end: { x: bx + wingX, y: by + wingY },
-        thickness: el.strokeWidth,
+        thickness: strokeWidth,
         color: stroke,
         opacity: el.opacity,
       });
@@ -141,7 +131,7 @@ export async function drawImage(el: ImageElement, ctx: ExportCtx): Promise<void>
   if (!asset) return;
   const image = await ctx.once(`image:${el.assetId}`, () => (asset.mime === 'image/png' ? ctx.out.embedPng(asset.bytes) : ctx.out.embedJpg(asset.bytes)));
   const turn = el.turn ?? 0;
-  const [width, height] = turn % 180 ? [el.h, el.w] : [el.w, el.h];
+  const [width, height] = (turn % 180 ? [el.h, el.w] : [el.w, el.h]).map(side => side / ctx.unit);
   const [x, y] = ctx.toPdf(turn === 180 || turn === 270 ? el.x + el.w : el.x, turn === 0 || turn === 270 ? el.y + el.h : el.y);
   ctx.page.drawImage(image, { x, y, width, height, rotate: degrees(ctx.totalRotation - turn), opacity: el.opacity ?? 1 });
 }

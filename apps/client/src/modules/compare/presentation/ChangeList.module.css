@@ -1,0 +1,190 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px 4px 20px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.steps {
+  display: flex;
+}
+
+.doing {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 20px 10px;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.partly {
+  flex: none;
+  margin: 0;
+  padding: 0 20px 10px;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+}
+
+.list {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 6px 12px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--pdf-hairline);
+}
+
+/* It scrolls before anything in it is made lower (`theme/scrolling.test.ts`). */
+:where(.list > *) {
+  flex: none;
+}
+
+/* A long list is laid out as it is scrolled to. */
+.pair {
+  flex: none;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+.name {
+  margin: 0;
+  padding: 8px 8px 4px;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.change {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  color: var(--pdf-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: start;
+  cursor: pointer;
+
+  @mixin hover {
+    background-color: var(--pdf-muted);
+  }
+}
+
+.change:focus-visible {
+  outline: 2px solid var(--pdf-focus);
+  outline-offset: -2px;
+}
+
+.change[aria-current] {
+  background-color: var(--pdf-brand-wash);
+  font-weight: 500;
+}
+
+.sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  corner-shape: round;
+  background-color: var(--pdf-muted);
+  color: var(--pdf-text-2);
+}
+
+.sign[data-deed='in'] {
+  background-color: var(--pdf-positive-wash);
+  color: var(--pdf-positive-ink);
+}
+
+.sign[data-deed='out'] {
+  background-color: var(--pdf-negative-wash);
+  color: var(--pdf-negative-ink);
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 6px 8px;
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+}
+
+.note > svg {
+  flex: none;
+  margin: 1px 2px 0;
+}
+
+.scope {
+  flex: none;
+  margin-top: auto;
+  padding: 12px 8px 0;
+  border-top: 1px solid var(--pdf-hairline);
+  color: var(--pdf-text-2);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+}
+
+.scope p {
+  margin: 0 0 6px;
+  text-wrap: pretty;
+}
+
+.copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: -7px;
+}
+
+@media (forced-colors: active) {
+  .change[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

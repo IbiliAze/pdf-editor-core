@@ -1,0 +1,73 @@
+/*
+ * A pane floating `--pdf-inset` from the window's edges, in the tint of surface glass. The document stands beside it and
+ * never passes under, so it has no blur.
+ */
+.sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--pdf-sidebar);
+  margin: var(--pdf-inset) 0 var(--pdf-inset) var(--pdf-inset);
+  overflow: hidden;
+  border-radius: var(--mantine-radius-lg);
+}
+
+.sidebar[data-folded] {
+  width: var(--pdf-rail);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 10px 8px 15px;
+}
+
+.sidebar[data-folded] .head {
+  flex-direction: column;
+  padding: 14px 0 6px;
+}
+
+/* Only the tools scroll. What is under them is always in reach. */
+.tools {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 2px 10px 10px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pdf-edge) transparent;
+}
+
+.tools:focus-visible {
+  outline-offset: -2px;
+}
+
+.foot {
+  flex: none;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--pdf-hairline);
+}
+
+.sidebar[data-folded] :is(.tools, .foot) {
+  padding-inline: 0;
+}
+
+.sidebar[data-folded] .tools {
+  scrollbar-width: none;
+}
+
+.sidebar[data-folded] .foot {
+  display: flex;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar {
+    transition: width var(--pdf-dur-arrive) var(--pdf-ease-out);
+  }
+}
