@@ -12,7 +12,7 @@ On the branch `megalife-structure`, phase by phase. [The plan's status](docs/pla
 - A phase ends with its gate green, a `/code-review` and the status file updated. Then the next begins.
 - The branch goes to GitLab only until 1.0.0 is live, by its address and not by `origin`, which pushes to GitHub as well.
 - The owner looks at the design at the end of phase 4, and is asked right before the accounts are moved.
-- `main` still deploys on every push, by 0.x's pipeline, which is the one there. Nothing is merged into it before phase 9.
+- `main` on GitLab has the new pipeline: a push to it is checked, and only a release's tag deploys. GitHub's `main` is still 0.x, and gets the rest once 1.0.0 is live.
 
 ## Traps that have already cost time
 

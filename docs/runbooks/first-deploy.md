@@ -33,7 +33,7 @@ Both services of 0.x and its MySQL stay until 1.1.0. Its static service goes on 
 
    The container makes the tables itself when it starts.
 
-2. **A person does this.** Set every CI variable that [release](release.md) lists. `PROD_ENV` is 0.x's env file with one more line, `DATABASE_URL=postgres://…`. Leave its `DB_*` lines in: the copy reads MySQL with them. 0.x took each line as it stood, and this version reads it as a shell would: **put every value with a `#`, a quote or a space at its end in single quotes**. A forgotten `#` is found before anything changes. If its `SMTP_*` settings have a user name, the mail server has to offer TLS.
+2. **A person does this.** Set every CI variable that [release](release.md) lists. `PROD_ENV` is 0.x's env file with one more line, `DATABASE_URL=postgres://…`. Leave its `DB_*` lines in: the copy reads MySQL with them. 0.x took each line as it stood, and this version reads it as a shell would: **put every value with a `#`, a quote or a space at its end in single quotes**. A forgotten `#` is found before anything changes. If Postgres takes only encrypted connections and its certificate is its own, `DATABASE_URL` ends in `?sslmode=require&uselibpqcompat=true`: without the second, `require` also checks the certificate, and fails. If its `SMTP_*` settings have a user name, the mail server has to offer TLS.
 
 3. Rehearse with a dump of the live MySQL on your own machine, in a [sealed copy](staging.md) of the image that will be released. **The dump holds people's addresses:** it stays on that machine, and you delete it afterwards.
 
