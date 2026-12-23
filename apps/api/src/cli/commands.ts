@@ -68,5 +68,22 @@ export const runAccountsImport = async (argv: readonly string[], io: CliIo, run:
   }
 };
 
+/**
+ * `pnpm mail:check`: whether the mail server takes this service's sign-in. Nothing is sent. Without it the first to find
+ * out about a wrong password would be somebody who waits for an email. Of the reason only the codes are printed: the
+ * server's own words may name an account.
+ */
+export const runMailCheck = async (_argv: readonly string[], io: CliIo, check: () => Promise<void>): Promise<number> => {
+  try {
+    await check();
+    io.out('The mail server is there and takes the sign-in. Nothing was sent.');
+    return 0;
+  } catch (error) {
+    const { code = 'no code', responseCode = '' } = error as { code?: string; responseCode?: number };
+    io.err(`The mail server cannot be used with the SMTP_ settings (${`${code} ${responseCode}`.trim()}).`);
+    return 1;
+  }
+};
+
 /** What a command prints when it fails in a way it did not expect, before it exits 1: as the logs print it, redacted. */
 export const unexpectedFailure = (error: unknown): string => `${faultTrace(error)}\n`;

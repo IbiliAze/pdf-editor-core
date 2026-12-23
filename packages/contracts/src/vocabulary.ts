@@ -24,7 +24,20 @@ export const EMAIL_LINK_PATHS: Record<EmailTokenKind, string> = { verify: `${EDI
  * What somebody came to do. Each has a page of its own on the site, and `EDITOR_PATH?task=<task>` opens the editor ready
  * for it. The words are in links people have shared, so one is never renamed.
  */
-export const TASKS = ['edit-text', 'fill-form', 'sign', 'redact', 'merge'] as const;
+export const TASKS = [
+  'edit-text',
+  'fill-form',
+  'sign',
+  'redact',
+  'merge',
+  'compress',
+  'convert',
+  'ocr',
+  'compare',
+  'comment',
+  'create-form',
+  'crop',
+] as const;
 export type Task = (typeof TASKS)[number];
 
 export const TASK_PATHS: Record<Task, string> = {
@@ -33,9 +46,23 @@ export const TASK_PATHS: Record<Task, string> = {
   sign: '/sign-pdf',
   redact: '/redact-pdf',
   merge: '/merge-pdf',
+  compress: '/compress-pdf',
+  convert: '/pdf-to-jpg',
+  ocr: '/ocr-pdf',
+  compare: '/compare-pdf',
+  comment: '/annotate-pdf',
+  'create-form': '/create-pdf-form',
+  crop: '/crop-pdf',
 };
 
 /** The query's name for a task. */
 export const TASK_PARAM = 'task';
 
 export const isTask = (value: unknown): value is Task => typeof value === 'string' && (TASKS as readonly string[]).includes(value);
+
+/**
+ * How a file that is dropped on a page of the site reaches the editor: through IndexedDB, which both share because they are
+ * one origin. The site puts it there and opens the editor with `param`; the editor takes it out and deletes it. It never
+ * goes over the network. One that is older than `maxAgeMs` was left behind, and is deleted without being opened.
+ */
+export const HANDOVER = { database: 'em-pdf-handover', store: 'files', key: 'dropped', param: 'dropped', maxAgeMs: 5 * 60_000 } as const;

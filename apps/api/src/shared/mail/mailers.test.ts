@@ -85,8 +85,17 @@ describe('sending through a server', () => {
     expect(new SmtpMailer({ ...local, port: 465, secure: true, ...account }, 'a@b.test')['transport'].options).toMatchObject({ secure: true, auth: account });
   });
 
+  it('can be asked whether it would, without sending anything', async () => {
+    await new SmtpMailer(await sink(), 'a@b.test').check();
+    expect([heard.to, heard.data]).toEqual([[], '']);
+    await expect(new SmtpMailer({ ...(await sink()), user: 'sender@example.test', pass: 'app'.repeat(4) }, 'a@b.test').check()).rejects.toThrow(/STARTTLS/i);
+    expect(heard.auth).toBe('');
+  });
+
   it('gives up on a server that never answers', async () => {
     const silent = await listen(() => undefined);
-    await expect(new SmtpMailer(silent, 'a@b.test', { connectionTimeout: 200, greetingTimeout: 200, socketTimeout: 200 }).send(message)).rejects.toThrow();
+    const hasty = new SmtpMailer(silent, 'a@b.test', { connectionTimeout: 200, greetingTimeout: 200, socketTimeout: 200 });
+    await expect(hasty.send(message)).rejects.toThrow();
+    await expect(hasty.check()).rejects.toThrow();
   });
 });

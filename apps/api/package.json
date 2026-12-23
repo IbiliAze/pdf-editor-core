@@ -16,7 +16,8 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "leads": "tsx src/cli/leads.main.ts",
     "accounts:import": "tsx src/cli/accounts-import.main.ts",
-    "accounts:since": "tsx src/cli/accounts-since.main.ts"
+    "accounts:since": "tsx src/cli/accounts-since.main.ts",
+    "mail:check": "tsx src/cli/mail-check.main.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.3",

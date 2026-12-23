@@ -2,7 +2,7 @@
 import type { z } from 'zod';
 //////////////////////////////////////////////////////////////////////////////////?SCHEMAS
 import {
-  DOMAIN_ERROR_STATUS, DOWNLOADS_LISTED, EIGHTMILE_HOME, EMAIL_CAMPAIGNS, EMAIL_LINK_PATHS, ERROR_REASONS, PLACEMENTS, ROUTES, SESSION_COOKIE, TASKS, TASK_PATHS, eightmileEmailUrl, eightmileUrl,
+  DOMAIN_ERROR_STATUS, DOWNLOADS_LISTED, EIGHTMILE_HOME, EMAIL_CAMPAIGNS, EMAIL_LINK_PATHS, ERROR_REASONS, PLACEMENTS, REPORT_URL, ROUTES, SESSION_COOKIE, TASKS, TASK_PATHS, eightmileEmailUrl, eightmileUrl,
   isErrorReason, isTask, zDeleteAccount, zDownloadListQuery, zErrorBody, zRecordDownload, zResendVerification, zResetPassword, zSignIn, zSignUp, zTimestamp, zVerifyEmail, type ApiRoute,
 } from './index';
 ////////////////////////////////////////////////////////////////////////////////////////??
@@ -63,6 +63,8 @@ describe('a download', () => {
     expect(messagesOf(zRecordDownload, { filename: ' \n ' })).toEqual(['Name the file']);
     expect(accepts(zRecordDownload, { filename: 'x'.repeat(301) })).toBe(false);
     expect(accepts(zRecordDownload, { filename: 'x', pageCount: 100_001 })).toBe(false);
+    // Numbers as numbers: every editor there has been sends them so.
+    for (const count of [null, true, '7', ['7'], 1.5, -1]) for (const field of ['pageCount', 'byteSize']) expect(accepts(zRecordDownload, { filename: 'x', [field]: count })).toBe(false);
     expect(accepts(zRecordDownload, { filename: 'x', byteSize: -1 })).toBe(false);
   });
 
@@ -134,6 +136,11 @@ describe('the words other things quote', () => {
     expect(Object.keys(TASK_PATHS)).toEqual([...TASKS]);
     expect(new Set(Object.values(TASK_PATHS)).size).toBe(TASKS.length);
     expect([isTask('redact'), isTask('constructor'), isTask(undefined)]).toEqual([true, false, false]);
+  });
+
+  it('leads whoever has a problem or an idea to the form, and tells GitHub nothing about them or their document', () => {
+    expect(REPORT_URL).toBe('https://github.com/IbiliAze/pdf-editor-core/issues/new/choose');
+    expect(new URL(REPORT_URL).search).toBe('');
   });
 
   it('tag every link to eightmile.co.uk with where it stood', () => {

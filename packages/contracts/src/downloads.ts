@@ -11,8 +11,8 @@ import { DOWNLOADS_LISTED, DOWNLOADS_LISTED_MAX, DOWNLOAD_PAGES_MAX, FILENAME_MA
  */
 export const zRecordDownload = z.strictObject({
   filename: lineOf(FILENAME_MAX_CHARS).min(1, 'Name the file'),
-  pageCount: z.coerce.number().int().min(0).max(DOWNLOAD_PAGES_MAX).default(0),
-  byteSize: z.coerce.number().int().min(0).default(0),
+  pageCount: z.number().int().min(0).max(DOWNLOAD_PAGES_MAX).default(0),
+  byteSize: z.number().int().min(0).default(0),
 });
 export type RecordDownload = z.infer<typeof zRecordDownload>;
 

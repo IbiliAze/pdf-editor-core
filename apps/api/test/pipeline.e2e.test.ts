@@ -31,6 +31,13 @@ describe.skipIf(!hasTestDatabase)('the request pipeline', () => {
     expect(answer.headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
   });
 
+  // Fastify gives up on these before any hook or filter of ours.
+  it.each(['/api/auth/%c0%ae', '/api/downloads/%ff', '/%'])('answers %s, which cannot be read, as it answers any other mistake', async url => {
+    const answer = await t.app.inject({ method: 'GET', url });
+    expect([answer.statusCode, answer.json()]).toEqual([400, { message: 'Bad Request', error: 'invalid' }]);
+    expect(answer.headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
+  });
+
   it.each(['application/x-www-form-urlencoded', 'text/plain', 'multipart/form-data; boundary=x'])('refuses a form another site could post, unread: %s', async type => {
     const answer = await login({ 'content-type': type }, 'a=b');
     expect([answer.statusCode, answer.json()]).toEqual([415, { message: 'Unsupported Media Type' }]);

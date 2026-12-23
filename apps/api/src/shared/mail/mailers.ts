@@ -27,6 +27,11 @@ export class SmtpMailer implements Mailer {
   async send({ to, subject, text, html }: MailMessage): Promise<void> {
     await this.transport.sendMail({ from: this.from, to, subject, text, html });
   }
+
+  /** Connects and signs in as `send` does, and sends nothing. Rejects where `send` would. */
+  async check(): Promise<void> {
+    await this.transport.verify();
+  }
 }
 
 /**

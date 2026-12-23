@@ -3,23 +3,37 @@ import fastifyCookie from '@fastify/cookie';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { MAX_REQUEST_BODY_BYTES } from '@pdf-editor/contracts';
+import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 //////////////////////////////////////////////////////////////////////////////////??CONFIG
 import { buildAppConfig, logLevelsFor, type AppConfig, type AppLogLevel } from './config/app-config';
 ////////////////////////////////////////////////////////////////////////////////////?INFRA
 import { AppModule } from './app.module';
+import { describeException } from './shared/http/domain-exception.filter';
 import { assertOwnOrigin } from './shared/http/origin';
 import { trustProxyHop } from './shared/http/trust-proxy';
 import { RedactingLogger } from './shared/logging/redacting-logger';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
+/**
+ * Whatever is answered is what its type says, and nobody keeps a copy: every answer is one account's. The rest of the
+ * security headers are nginx's, which sets them for the site and the client too.
+ */
+const OWN_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } as const;
+
 /** One hop is trusted, from a proxy network: `request.ip` is then the address nginx saw, not nginx's own. */
 export const createAdapter = ({ appOrigin }: Pick<AppConfig, 'appOrigin'>): FastifyAdapter => {
-  const adapter = new FastifyAdapter({ trustProxy: trustProxyHop, bodyLimit: MAX_REQUEST_BODY_BYTES });
+  const adapter = new FastifyAdapter({
+    trustProxy: trustProxyHop,
+    bodyLimit: MAX_REQUEST_BODY_BYTES,
+    // An address that cannot be decoded reaches no hook, no route and no filter, so it is answered here as they would.
+    frameworkErrors: (error: FastifyError, _request: FastifyRequest, reply: FastifyReply) => {
+      const { status, body } = describeException(error);
+      void reply.headers(OWN_HEADERS).status(status).send(body);
+    },
+  });
   const fastify = adapter.getInstance();
-  // Whatever a route answers is what its type says, and nobody keeps a copy: every answer is one account's. The rest of
-  // the security headers are nginx's, which sets them for the site and the client too.
   fastify.addHook('onRequest', async (request, reply) => {
-    void reply.header('X-Content-Type-Options', 'nosniff').header('Cache-Control', 'no-store');
+    void reply.headers(OWN_HEADERS);
     assertOwnOrigin(request, appOrigin);
   });
   // A form that another site's page posts can be plain text without asking first. Nothing here reads that.

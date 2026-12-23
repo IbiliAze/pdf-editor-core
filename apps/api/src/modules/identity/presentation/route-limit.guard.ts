@@ -11,7 +11,8 @@ import { RouteLimits } from '../application/services/route-limits';
 
 /**
  * Holds every route to the limit the route table gives it, by the visitor's address. It stands before every other guard
- * and before the body is read, so a request is counted whatever comes of it.
+ * and before the body is looked at, so a request is counted whatever comes of it. Only a body that is no JSON, or too
+ * large, is refused before that, and costs nothing.
  */
 @Injectable()
 export class RouteLimitGuard implements CanActivate {

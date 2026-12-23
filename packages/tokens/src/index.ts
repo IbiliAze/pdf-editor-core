@@ -132,6 +132,11 @@ export const CANVAS = {
   /** Marked to be removed: the colour of the block that will be there. */
   redaction: '#111827',
   redactionRim: '#DC2626',
+  /** Comparing two documents: what the earlier one has at a change, and what the later one has. */
+  earlier: '#C2410C',
+  earlierWash: '#EA580C26',
+  later: '#1D4ED8',
+  laterWash: '#3B82F62E',
 } as const;
 
 export type CanvasMark = keyof typeof CANVAS;

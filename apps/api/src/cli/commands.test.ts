@@ -1,7 +1,7 @@
 //////////////////////////////////////////////////////////////////////////////////////??DB
 import { ImportRefused, type ImportReport } from '../db/legacy/import-accounts';
 ////////////////////////////////////////////////////////////////////////////////////?INFRA
-import { ACCOUNTS_IMPORT_USAGE, ACCOUNTS_SINCE_USAGE, runAccountsImport, runAccountsSince, runLeads, unexpectedFailure, type CliContext } from './commands';
+import { ACCOUNTS_IMPORT_USAGE, ACCOUNTS_SINCE_USAGE, runAccountsImport, runAccountsSince, runLeads, runMailCheck, unexpectedFailure, type CliContext } from './commands';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
 import { ListNewAccountsUseCase } from '../modules/identity/application/use-cases/list-new-accounts.use-case';
 import { ExportLeadsUseCase } from '../modules/leads/application/use-cases/export-leads.use-case';
@@ -64,6 +64,20 @@ describe('accounts:import', () => {
     await expect(runAccountsImport(argv, io, run)).resolves.toBe(2);
     expect(lines.err).toEqual([ACCOUNTS_IMPORT_USAGE]);
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe('mail:check', () => {
+  it('says that the server can be used', async () => {
+    await expect(runMailCheck([], io, vi.fn().mockResolvedValue(undefined))).resolves.toBe(0);
+    expect(lines).toEqual({ out: ['The mail server is there and takes the sign-in. Nothing was sent.'], err: [] });
+  });
+
+  it('exits 1 with the codes when it cannot, and without what the server said', async () => {
+    const refusal = Object.assign(new Error('Invalid login: 535 ada@example.test is not welcome'), { code: 'EAUTH', responseCode: 535 });
+    await expect(runMailCheck([], io, vi.fn().mockRejectedValue(refusal))).resolves.toBe(1);
+    await expect(runMailCheck([], io, vi.fn().mockRejectedValue(new Error('odd')))).resolves.toBe(1);
+    expect(lines).toEqual({ out: [], err: ['The mail server cannot be used with the SMTP_ settings (EAUTH 535).', 'The mail server cannot be used with the SMTP_ settings (no code).'] });
   });
 });
 

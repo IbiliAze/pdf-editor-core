@@ -8,7 +8,7 @@ import { mountPath } from '../../../shared/http/routes';
 import { CheckHealthUseCase } from '../application/use-cases/check-health.use-case';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
-/** `GET /api/health`, public: a 503 while the database is down, so the container is marked unhealthy. */
+/** `GET /api/health`, public: a 503 while the database is down. The container is healthy all the same (`deploy/docker-healthcheck.sh`). */
 @Controller()
 export class HealthController {
   constructor(@Inject(CheckHealthUseCase) private readonly checkHealth: CheckHealthUseCase) {}

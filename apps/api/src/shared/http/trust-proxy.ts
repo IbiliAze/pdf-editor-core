@@ -20,7 +20,7 @@ PROXY_NETWORKS.addSubnet('fc00::', 7, 'ipv6');
  * `X-Forwarded-For`. Only the first hop is trusted, and only from a proxy network. `true` would trust every hop and
  * answer the left-most entry, which the client writes, so a caller could pick its own address for the limits, which count by
  * it. Fastify 5 ignores a hop count (`trustProxy: 1`), because it cannot tell a proxy from a client that reached
- * the port directly, so the peer's address is checked here instead (as in ticketops-api).
+ * the port directly, so the peer's address is checked here instead.
  */
 export const trustProxyHop = (address: string, hop: number): boolean => hop === 0 && isProxyAddress(address);
 

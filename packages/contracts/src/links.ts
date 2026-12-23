@@ -19,6 +19,12 @@ export const eightmileUrl = (placement: Placement, base: typeof EIGHTMILE_HOME |
 
 export const eightmileEmailUrl = (campaign: EmailCampaign): string => tagged(EIGHTMILE_SAAS, 'email', campaign);
 
+/**
+ * Where a problem or an idea is written down: GitHub, which asks which of the two it is (`.github/ISSUE_TEMPLATE`). It is
+ * public, so the address carries nothing of whoever follows it or of their document.
+ */
+export const REPORT_URL = 'https://github.com/IbiliAze/pdf-editor-core/issues/new/choose';
+
 /** The legal pages of the site, for the editor and the site to link to. */
 export const LEGAL_PAGES = [
   { path: '/privacy', label: 'Privacy' },
