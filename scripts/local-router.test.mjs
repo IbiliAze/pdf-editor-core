@@ -7,7 +7,8 @@ import { after, before, test } from 'node:test';
 
 import { appFor, createRouter, DEFAULT_PORTS, greeting, readPorts } from './local-router.mjs';
 
-const listening = server => new Promise(resolve => server.listen(0, 'localhost', () => resolve(server.address().port)));
+/** On every address, as the router itself: in a container `localhost` is one for whoever listens and another for whoever asks. */
+const listening = server => new Promise(resolve => server.listen(0, () => resolve(server.address().port)));
 
 /** Stands in for one of the three: says which it is, and what it was asked. */
 const standIn = name =>
@@ -43,7 +44,14 @@ before(async () => {
 after(() => [router, ...Object.values(servers)].forEach(server => server.close()));
 
 test('sends /api to the API, /app to the editor, and everything else to the site', () => {
-  const answers = { '/api/health': 'api', '/api': 'api', '/app': 'client', '/app?task=redact': 'client', '/app/verify?token=x': 'client', '/app/_next/a.js': 'client' };
+  const answers = {
+    '/api/health': 'api',
+    '/api': 'api',
+    '/app': 'client',
+    '/app?task=redact': 'client',
+    '/app/verify?token=x': 'client',
+    '/app/_next/a.js': 'client',
+  };
   for (const [url, app] of Object.entries(answers)) assert.equal(appFor(url), app, url);
   for (const url of ['/', '/redact-pdf', '/apple', '/application/app', '/apis', '/_next/a.js', '/?next=/app']) assert.equal(appFor(url), 'site', url);
   // Not an address on its own, and still something a browser asks for.

@@ -7,7 +7,7 @@ import { PoolCloser, createPool } from './database.module';
 import { DrizzleUnitOfWork, asExecutor } from './unit-of-work';
 import * as schema from './schema';
 //////////////////////////////////////////////////////////////////////////////////?SUPPORT
-import { hasTestDatabase, requireTestDatabaseUrl } from '../../test/support/database';
+import { ensureMigrated, hasTestDatabase, requireTestDatabaseUrl } from '../../test/support/database';
 ////////////////////////////////////////////////////////////////////////////////////?PORTS
 import { InProcessWorkStillGoing } from '../shared/ports';
 ////////////////////////////////////////////////////////////////////////////////////////??
@@ -16,7 +16,8 @@ describe.skipIf(!hasTestDatabase)('the pool', () => {
   const warnings: string[] = [];
   let pool: Pool;
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    await ensureMigrated();
     pool = createPool(requireTestDatabaseUrl(), { warn: line => warnings.push(String(line)) });
   });
   afterAll(() => pool.end());
@@ -32,7 +33,10 @@ describe.skipIf(!hasTestDatabase)('the pool', () => {
     client.emit('error', new Error('again'));
     client.release(true);
     pool.emit('error', new Error('no client'));
-    expect(warnings).toEqual(['Postgres connection lost, carrying on: terminating connection due to administrator command', 'Postgres connection lost, carrying on: no client']);
+    expect(warnings).toEqual([
+      'Postgres connection lost, carrying on: terminating connection due to administrator command',
+      'Postgres connection lost, carrying on: no client',
+    ]);
     expect((await pool.query('select 1 as v')).rows[0].v).toBe(1);
   });
 
@@ -41,10 +45,12 @@ describe.skipIf(!hasTestDatabase)('the pool', () => {
     await pool.query('create table if not exists scratch_uow (v integer)');
     try {
       const uow = new DrizzleUnitOfWork(db);
-      await expect(uow.withTransaction(async tx => {
-        await asExecutor(db, tx).execute(sql`insert into scratch_uow values (1)`);
-        throw new Error('stop');
-      })).rejects.toThrow('stop');
+      await expect(
+        uow.withTransaction(async tx => {
+          await asExecutor(db, tx).execute(sql`insert into scratch_uow values (1)`);
+          throw new Error('stop');
+        }),
+      ).rejects.toThrow('stop');
       expect((await asExecutor(db).execute(sql`select * from scratch_uow`)).rowCount).toBe(0);
     } finally {
       await pool.query('drop table scratch_uow');

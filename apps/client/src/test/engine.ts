@@ -1,7 +1,7 @@
 ////////////////////////////////////////////////////////////////////////////////??PACKAGES
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { createCanvas, DOMMatrix, ImageData, loadImage, Path2D, type Canvas } from '@napi-rs/canvas';
+import { createCanvas, DOMMatrix, GlobalFonts, ImageData, loadImage, Path2D, type Canvas } from '@napi-rs/canvas';
 import fontkit from '@pdf-lib/fontkit';
 import { degrees, PDFDocument } from 'pdf-lib';
 import 'pdfjs-dist/build/pdf.worker.mjs';
@@ -11,6 +11,9 @@ import { openDocument, pdfjsLib, rgbToHex } from '../modules/document';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 const FONTS = resolve(__dirname, '../../public/fonts');
+
+/** The page has them from `documentFonts.css`. Without them a canvas measures with whatever the machine has, which is of the same widths on one and not on another. */
+GlobalFonts.loadFontsFromDir(FONTS);
 
 /** As the page's own kind of bytes: in jsdom, what node reads is not one, and the engine turns it away. */
 const fontFile = async (name: string): Promise<Uint8Array> => Uint8Array.from(await readFile(resolve(FONTS, name)));
