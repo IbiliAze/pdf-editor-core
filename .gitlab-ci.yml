@@ -36,9 +36,6 @@ variables:
   PIPELINE_NAME: Eight Mile PDF
   IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
   SITE_URL: https://pdf-editor.eightmile.co.uk
-  # The release that takes over from 0.x: the only one whose pipeline has the job that moves the accounts. A CI variable of
-  # this name wins, for when 1.0.0 did not get that far (docs/runbooks/first-deploy.md).
-  MOVE_RELEASE: v1.0.0
 
 # For a release's tag and for nothing else: no branch, no merge request, no schedule, whatever ref it names.
 .release:
@@ -187,8 +184,8 @@ test:site:
         path: apps/site/coverage/cobertura-coverage.xml
     expire_in: 1 week
 
-# What a release leans on, against stand-ins for Docker and the server: the deploy, the move of the accounts, the wait for
-# Swarm, and the container's entrypoint in the image's own shell. And every shell script is read by shellcheck.
+# What a release leans on, against stand-ins for Docker and the server: the deploy, the wait for Swarm, and the
+# container's entrypoint in the image's own shell. And every shell script is read by shellcheck.
 test:deploy:
   stage: test
   tags:
@@ -197,7 +194,6 @@ test:deploy:
     - bash deploy/ci/settings.test.sh
     - bash deploy/ci/stack.test.sh
     - bash deploy/ci/wait-for-stack.test.sh
-    - bash deploy/ci/move-accounts.test.sh
     - docker run --rm --network none --user node -v "$CI_PROJECT_DIR/deploy:/deploy:ro" node:26.12.1-alpine node --test /deploy/check-settings.test.mjs
     - docker run --rm --network none --user node -v "$CI_PROJECT_DIR/deploy:/deploy:ro" node:26.12.1-alpine sh /deploy/ci/docker-entrypoint.test.sh
     - docker run --rm --network none --user node -v "$CI_PROJECT_DIR/deploy:/deploy:ro" node:26.12.1-alpine sh /deploy/ci/docker-healthcheck.test.sh
@@ -506,7 +502,8 @@ deploy:production:
     - dast:staging
     # Waited for, and a gate once it stops being a report.
     - load:staging
-  # One at a time, the move of the accounts and the way back included.
+  # One at a time, and never beside `accounts:back`, the way back to 0.x that the pipeline of v1.0.0 has until 1.1.0
+  # (docs/runbooks/first-deploy.md).
   resource_group: deploy-pdf-editor
   environment:
     name: production
@@ -521,46 +518,6 @@ deploy:production:
     - bash deploy/ci/stack.sh
     - bash deploy/ci/prune.sh || echo "The clean-up of old images failed. The deploy stands, and the next one cleans up."
 
-# Once, with 1.0.0, and by a person: 0.x's API stops, its accounts are copied, and the proxy is switched. Whatever fails
-# starts 0.x's API again and leaves the proxy alone (docs/runbooks/first-deploy.md). The pipeline waits for it.
-accounts:move:
-  stage: deploy
-  tags:
-    - $DEPLOY_RUNNER_TAG
-  needs:
-    - deploy:production
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-      when: never
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $CI_COMMIT_TAG == $MOVE_RELEASE'
-      when: manual
-      allow_failure: false
-  resource_group: deploy-pdf-editor
-  environment:
-    name: production
-    action: access
-  script:
-    - bash deploy/ci/move-accounts.sh
-
-# The way back to 0.x, for as long as it is still on the server: the 1.0 releases. It waits for nothing.
-accounts:back:
-  stage: deploy
-  tags:
-    - $DEPLOY_RUNNER_TAG
-  needs: []
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-      when: never
-    - if: '$CI_COMMIT_TAG =~ /^v1\.0\.[0-9]+$/'
-      when: manual
-      allow_failure: true
-  resource_group: deploy-pdf-editor
-  environment:
-    name: production
-    action: access
-  script:
-    - bash deploy/ci/move-accounts.sh --back
-
 # ---------------------------------------------------------------------------- qa
 # pdf-editor-qa on the live site once the release is out, as a person reaches it. It only reads: every write a page makes is
 # answered in the browser and never sent. It reports and cannot undo the deploy.
@@ -574,8 +531,6 @@ qa:e2e:
     - $POOL_RUNNER_TAG
   needs:
     - deploy:production
-    - job: accounts:move
-      optional: true
   resource_group: qa-pdf-editor
   variables:
     QA_REF: main

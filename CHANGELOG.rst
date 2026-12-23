@@ -15,6 +15,9 @@ What the first run against the live site showed. Nothing in the editor has chang
 - Browsers ask for a newer copy of a picture, a font or a script that has no hash in its name, as nginx says. The
   Cloudflare in front had told them to keep each for four hours. That is a rule there, for this host's files alone: pages
   and the API are not kept by it (``docs/runbooks/release.md``).
+- The jobs ``accounts:move`` and ``accounts:back`` are gone from the pipeline, with their script. The accounts have been
+  moved. The way back to 0.x stays until 1.1.0, in the pipeline of ``v1.0.0``, and no release is deployed while the proxy
+  leads to 0.x (``docs/runbooks/first-deploy.md``).
 - The tests of very long lines measure how the work grows with the text, and not its milliseconds.
 
 1.0.0 (2026-12-23)

@@ -10,5 +10,5 @@ Everybody can read these, so they name CI variables and never their values. The 
 | [local-development](local-development.md) | You set the repository up, or it does not start. |
 | [staging](staging.md) | You want to try the image as the server will run it, or run a suite against it. |
 | [release](release.md) | A version should reach people, or a pipeline says that a CI variable is missing. |
-| [first-deploy](first-deploy.md) | 1.0.0 takes over from 0.x, with its accounts. Once. |
+| [first-deploy](first-deploy.md) | 1.0 is live and cannot stay, and people have to go back to 0.x. Until 1.1.0. |
 | [rollback](rollback.md) | A release is live and cannot stay. |
