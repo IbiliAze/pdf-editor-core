@@ -7,7 +7,7 @@ Everything above applies. This page adds what is particular to working here with
 
 ## Where things stand
 
-1.0.0 is live since 2026-12-23. [The status of the rebuild](docs/plans/PLAN-megalife-structure-STATUS.md) says what was done, what was measured and what is known to be missing, and [the plan](docs/plans/PLAN-megalife-structure.md) is what the owner approved.
+The rebuild is live since 2026-12-23, and `/api/health` of the site says which release. [The status of the rebuild](docs/plans/PLAN-megalife-structure-STATUS.md) says what was done, what was measured and what is known to be missing, and [the plan](docs/plans/PLAN-megalife-structure.md) is what the owner approved.
 
 - A push to `main` is checked. Only a release's tag deploys ([release](docs/runbooks/release.md)).
 - `origin` pushes to GitLab and to GitHub, where this repository is public. What repairs a weakness that is still live goes to GitLab alone, by its address, until the release that repairs it is out.

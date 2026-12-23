@@ -110,6 +110,7 @@ Each of the three suites (`pdf-editor-qa`, `pdf-editor-dast`, `pdf-editor-load`)
 | `The proxy did not take the new conf up, though nginx -t passed` | The running nginx found a fault that its own test does not, often in another site's conf. Its log names it | The new version runs behind the conf of the release before. Correct what the log names, then run the job again |
 | `nginx -t failed with the new conf` | The proxy refuses it, or another site's conf is broken. nginx says which file and line | The confs are as they were, and nothing was deployed. Correct it and tag again |
 | `Swarm rolled it back` | The new container did not stay up. The old one serves | `docker service logs` of the service on the server says why |
+| A job runs for minutes and its log is empty | The runner took it and hangs. Whatever comes after it waits, and nothing says so | Cancel it, by force if it stays at "canceling", and run it again. The pipeline goes on from there |
 | `Could not pull …` | The registry keeps only the newest image | Run this release's `build:image` again, then the deploy |
 | A staging job fails and the live site is fine | That is what it is for | Read its report. Fix it on `main` and tag the next version: a tag that others have seen is not moved |
 
