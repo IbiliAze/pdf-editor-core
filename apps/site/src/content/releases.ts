@@ -12,7 +12,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: '1.0.1',
+    version: '1.0.2',
     month: '2026-12',
     summary: 'A small correction to how the site hands out its files. Nothing in the editor has changed.',
     parts: [

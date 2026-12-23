@@ -5,13 +5,15 @@ Hub: `docs/README.md <docs/README.md>`_
 
 What changed in Eight Mile PDF, newest first.
 
-1.0.1 (2026-12-23)
+1.0.2 (2026-12-23)
 ------------------
 
-What the first run against the live site showed. Nothing in the editor has changed.
+What the first run against the live site showed. Nothing in the editor has changed. 1.0.1 was tagged with the same and
+never deployed: the attacks on the sealed copy found that the answer for a missing script was called a script itself.
 
 - An address under ``/assets/`` or ``/fonts/`` that leads to no file is answered by this site's own proxy conf, with the
-  same status, and no longer by an error page of 0.x's server.
+  same status, and no longer by an error page of 0.x's server. It is called text, whatever the address ends in, and the
+  page that says that nothing answers is called a page.
 - Browsers ask for a newer copy of a picture, a font or a script that has no hash in its name, as nginx says. The
   Cloudflare in front had told them to keep each for four hours. That is a rule there, for this host's files alone: pages
   and the API are not kept by it (``docs/runbooks/release.md``).
