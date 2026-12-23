@@ -23,7 +23,7 @@ The database is migrated by the container as it starts (`deploy/docker-entrypoin
 
 ## Steps
 
-1. Give every `package.json` and `apps/api/src/version.ts` the new version, and date its entry in `CHANGELOG.rst`: `1.2.3 (2027-01-31)`. Write what people will notice at the top of `apps/site/src/content/releases.ts`, which is the public changelog. `test:release` stops a tag for which one of them is missing.
+1. Give every `package.json` and `apps/api/src/version.ts` the new version, and date its entry in `CHANGELOG.rst`: `1.2.3 (2027-01-31)`. Write what people will notice at the top of `apps/site/src/content/releases.ts`, which is the public changelog. `test:release` stops a tag for which one of them is missing. Then run `pnpm contracts:openapi`: `docs/openapi.json` carries the version too, and `test:packages` fails without it.
 
 2. See that the branch's pipeline is green, and merge it.
 

@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Eight Mile PDF API",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Generated from @pdf-editor/contracts by `pnpm contracts:openapi`. Do not edit by hand."
   },
   "paths": {

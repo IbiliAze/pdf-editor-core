@@ -2,7 +2,7 @@
 
 Every document is on this page, and each links back here on its second line. `pnpm docs:check` holds both, and that no link leads nowhere.
 
-**The repository has been rebuilt** in megalife-core's structure, and 1.0.0 is not live yet. [The plan's status](plans/PLAN-megalife-structure-STATUS.md) says what is done and what is next.
+**The repository has been rebuilt** in megalife-core's structure, and 1.0.0 is live since 2026-12-23. [The plan's status](plans/PLAN-megalife-structure-STATUS.md) says what was done and what is next.
 
 ## Where to start
 
