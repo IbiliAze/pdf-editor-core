@@ -52,6 +52,10 @@ The database is migrated by the container as it starts (`deploy/docker-entrypoin
 - `https://pdf-editor.eightmile.co.uk/api/health` says `"version":"1.2.3"`. `qa:e2e` waits for that before it begins.
 - `qa:e2e` is green. It tests the live site by reading only. When it is red the release is live all the same: look, and [go back](rollback.md) if people are affected.
 
+## What Cloudflare has to be told
+
+One cache rule in the zone, and it is not in this repository: for this host's files with the endings `js css png jpg svg ico webp ttf woff woff2 gz` outside `/api/`, **Browser TTL: respect origin**. Without it Cloudflare tells browsers to keep each of them for four hours, whatever nginx says, a file that is not there among them. Leave the endings in: a rule for the whole host makes pages eligible for Cloudflare's cache as well. `EdgeTest` in the QA suite notices when the rule is gone, and `cf-cache-status: DYNAMIC` on `/app` says that pages are left alone.
+
 ## The CI variables
 
 Settings > CI/CD > Variables, in this project; the runners' tags in its group, because the three suites use them too. `deploy/ci/settings.sh` has the same list: the first job of every pipeline fails with the names of the runner tags that are missing, and `test:release` with the names of all the rest, before anything is built. Their values are in the project's private notes and never in this repository.

@@ -121,6 +121,11 @@ const phases = {
       check(res.status === Number(path.slice(-3)), `GET ${path} → ${res.status}`);
       headersOf(path, res);
     }
+    // What 0.x's files have no answer for is said in our words: its own page names its server's version.
+    for (const status of [400, 403, 404, 405, 416, 500]) {
+      const res = await send('GET', `/assets/gone.js?status=${status}`);
+      check(res.status >= 400 && !/nginx/.test(res.text), `GET /assets/gone.js, which 0.x answers with ${status} → ${res.status} ${JSON.stringify(res.text.slice(0, 60))} (want no word of its server)`);
+    }
     // The API's own limits are an hour long, and it says so itself: its word is passed on, and nginx adds none.
     const full = await send('POST', '/api/auth/forgot-password?status=429', JSON_BODY);
     check(full.status === 429, `the API refuses → ${full.status}`);

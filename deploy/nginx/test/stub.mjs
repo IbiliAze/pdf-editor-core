@@ -23,6 +23,8 @@ const servers = Object.entries(APPS).map(([port, app]) =>
           // The API sends the first two itself (apps/api/src/bootstrap.ts), and Next and 0.x's server the third.
           const own = app === 'api' ? { 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } : { 'cache-control': 's-maxage=31536000', expires: 'Thu, 01 Jan 2099 00:00:00 GMT' };
           const status = Number(asked.get('status') ?? 200);
+          // 0.x's files come from an nginx whose own pages say which one it is.
+          if (app === 'old' && status >= 400) return void res.writeHead(status, { 'content-type': 'text/html' }).end('<html><center>nginx/1.2.3</center></html>');
           // As the API says it of a limit of its own.
           res.writeHead(status, { 'content-type': 'application/json', ...own, ...(status === 429 ? { 'retry-after': '3456' } : {}) });
           res.end(JSON.stringify({ app, method: req.method, url: req.url, bytes, headers: req.headers }));
