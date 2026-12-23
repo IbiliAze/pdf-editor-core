@@ -47,7 +47,7 @@ The rebuild is live since 2026-12-23, and `/api/health` of the site says which r
 
 ## Working here
 
-- The old app is in a worktree beside this checkout, `../.old-app`. It is what the recordings were made from. Read it, and change nothing in it.
+- The old app (0.x) is the commit `a2066e1`, and what the recordings were made from. Read a file of it with `git show a2066e1:<path>`. To run it, see §5 of [the status of the rebuild](docs/plans/PLAN-megalife-structure-STATUS.md).
 - Containers and servers that you did not start belong to somebody. Stop only what you started.
 - Look at the output of a change to the exporter with your own eyes: render the PDF and look at the picture.
 - Report what you ran and what it printed. What was skipped or not checked is said to be.

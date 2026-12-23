@@ -11,7 +11,7 @@ The owner has reviewed phases 4 to 8 and the features, and released them on 2026
 
 | # | Phase | State | Notes |
 |---|---|---|---|
-| 0 | Repositories and baseline | done (session 1) | Four repositories in a GitLab group of their own, each mirrored on GitHub (core public, the suites private). The old app in a worktree beside this checkout (`../.old-app`, `a2066e1`) with a MySQL of its own. The recorders are in `scripts/parity/`, what they recorded in `.data/baseline/` (git-ignored). See §2 and §4. |
+| 0 | Repositories and baseline | done (session 1) | Four repositories in a GitLab group of their own, each mirrored on GitHub (core public, the suites private). The old app in a worktree beside this checkout (`../.old-app`, `a2066e1`) with a MySQL of its own; both are gone since, and §5 makes them again. The recorders are in `scripts/parity/`, what they recorded in `.data/baseline/` (git-ignored). See §2 and §4. |
 | 1 | Skeleton | done (session 1) | The workspace, `packages/contracts`, `packages/tokens`, `configs/`, nine records, the hub and its checker. The test of the import banners lives in `apps/api`, so it comes with phase 2. |
 | 2 | API | done (session 2) | `apps/api`: the kernel, four contexts, the commands, the account import. Its answers match 0.x's but for a list of differences that are meant, each with why (`scripts/parity/expected-api.json`). The import was rehearsed from a MySQL that 0.x itself had filled. See §2. |
 | 3 | Editor engine | done (session 3) | `apps/client`: eleven contexts that plug into one registry, with the look of 0.x. The recorded exports match but for five that are meant to differ, each with why (`scripts/parity/expected-exports.json`). See §2 and §4. |
@@ -19,7 +19,7 @@ The owner has reviewed phases 4 to 8 and the features, and released them on 2026
 | 5 | Site | done (session 5) | `apps/site`: the home page, five task pages, three legal pages, the public changelog, the way in for old addresses, and a drop zone that hands a file to the editor inside the browser. Titles, canonicals, structured data and the site map equal 0.x's (`scripts/parity/expected-site.json`). See §2 to §4. |
 | 6 | Deploy | done (session 5), as far as it can be without the server | One image, its stack, nginx's conf, the sealed copy, the pipeline, the move of the accounts and the ways back, four runbooks. Not tried: a real Swarm, a build for amd64. See §2 and §4. |
 | 7 | Suites | done (session 5); two of their runs are left to the pipeline | Three private repositories beside this one. `qa`: every tool with the downloaded PDF read back, the phone, the keyboard and axe, accounts through Mailpit, and one test that watches the network for the words of a document. `dast`: 106 checks. `load`: five kinds of run, of which only the small one has been tried, because the others want a quiet machine. `qa` and `dast` ran on the image with the features. The accessibility tests and `load` did not: the owner left them to the pipeline on 2026-12-23. There both only report and hold up no release, so somebody has to read what they say before 1.0.0 goes live. |
-| 8 | Docs and clean-up | done (session 5) | `CONTRIBUTING`, `SECURITY`, `README`, the changelog, the runbooks and the verify-pdf skill describe what is there. The old app has left the tree; it is in the history and in `../.old-app`. |
+| 8 | Docs and clean-up | done (session 5) | `CONTRIBUTING`, `SECURITY`, `README`, the changelog, the runbooks and the verify-pdf skill describe what is there. The old app has left the tree; it is in the history, at `a2066e1`. |
 | 10-13 | The eight feature sets | done (session 5); reviewed by the owner on 2026-12-23 | All of them go into 1.0.0, so they come before phase 9 (D23): autosave and recent documents, the palette, stamps, Bates numbers and redacting by kind; cropping, sheets, bookmarks and measuring; other kinds of file, compression and details; recognising text; comparing; the form builder; comments. Seven more task pages on the site. See §2 for what was run, and phase 7 for what was not. |
 | 9 | 1.0.0 | done (session 5) | Live since 2026-12-23, 13:35 UTC. The three suites and the image passed the whole pipeline, the owner gave the go, and the accounts were moved: 11 of them with 17 sessions and 49 downloads, the same numbers as in the rehearsal, and 7 seconds between 0.x's API stopping and the switch. Both services of 0.x and its MySQL stay until 1.1.0 |
 
@@ -200,20 +200,35 @@ It hides rather too much beside a redaction than a word too few. What follows fr
 
 ## 5. How to run the baseline again
 
+The old app and its containers were removed once 1.0.2 was live. It is the commit `a2066e1`. From this repository's root, this makes it again beside the checkout and serves its production build, behind its own nginx file, on port 5290:
+
+```sh
+git worktree add --detach ../.old-app a2066e1
+(cd ../.old-app && mise trust && mise install && mise exec -- npm ci && mise exec -- npm run build)
+docker run -d --rm --name pdf-editor-old-web -p 127.0.0.1:5290:80 --add-host pdf-editor-api:127.0.0.1 \
+  -v "$PWD/../.old-app/dist:/usr/share/nginx/html:ro" -v "$PWD/../.old-app/nginx:/etc/nginx/conf.d:ro" nginx:1.27-alpine
+```
+
+Then record it, and compare:
+
 ```sh
 D=.data/parity-deps F=.data/baseline/fixtures
 node scripts/parity/exports.mjs --deps $D --base http://localhost:5290 --adapter classic --fixtures $F --out .data/again/exports
 node scripts/parity/compare-exports.mjs --deps $D --baseline .data/baseline/exports --candidate .data/again/exports
 ```
 
-`.data/parity-deps` holds `playwright-core`, `pixelmatch`, `pngjs`, `pdf-lib`, `@cantoo/pdf-lib` and `@pdf-lib/fontkit`. The old app is its production build behind its own nginx file, on port 5290; its MySQL, for the recordings of its API, is on port 3316. Both containers were removed once 1.0.2 was live. From this repository's root, this makes them again:
+`.data/parity-deps` holds `playwright-core`, `pixelmatch`, `pngjs`, `pdf-lib`, `@cantoo/pdf-lib` and `@pdf-lib/fontkit`. To record its API as well (`scripts/parity/api.mjs`), it needs its MySQL, on port 3316. That one keeps its data in memory, so it always starts empty:
 
 ```sh
-docker run -d --rm --name pdf-editor-old-web -p 127.0.0.1:5290:80 --add-host pdf-editor-api:127.0.0.1 \
-  -v "$PWD/../.old-app/dist:/usr/share/nginx/html:ro" -v "$PWD/../.old-app/nginx:/etc/nginx/conf.d:ro" nginx:1.27-alpine
 docker run -d --rm --name pdf-editor-old-mysql -p 127.0.0.1:3316:3306 --tmpfs /var/lib/mysql \
   -e MYSQL_ROOT_PASSWORD=old -e MYSQL_DATABASE=pdf_editor_old \
   mysql:8.0 --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
 ```
 
-`docker stop` takes each away again. MySQL keeps its data in memory, so it always starts empty.
+Take all of it away again:
+
+```sh
+docker stop pdf-editor-old-web pdf-editor-old-mysql
+git worktree remove ../.old-app
+rm -rf .data/again
+```
