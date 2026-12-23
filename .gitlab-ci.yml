@@ -1,125 +1,288 @@
+# A push to a branch is checked and nothing more. A release is a tag, v1.2.3: it is checked in the same way, built once,
+# tested as a sealed copy by the three sister suites, and only then deployed (docs/runbooks/release.md).
+#
+# Every job that builds, pushes, deploys or touches the server has the rules of `.release`, or narrower ones, which are
+# all that lets it exist, and deploy/ci/stack.sh refuses anything but a release's tag once more.
+#
+# This repository is public. Which runners there are, what the server calls its services and where it keeps things are CI
+# variables (deploy/ci/settings.sh has the list, docs/runbooks/release.md says what each is), and none of it is written
+# here. The first job names every one that is missing.
 stages:
+  - settings
   - test
   - build
+  - staging
   - deploy
+  - qa
 
-# Every job but the deploy runs on the build runner (an Intel NUC, set up by
-# ansible-ubuntu-runner), in throwaway node:26.12.1-alpine containers, so
-# nothing is installed on that host and nothing outlives a job. It builds the
-# editor (dist/, kept as an artifact) and the API image, which goes to this
-# project's GitLab registry; app-primary only copies the one and pulls the
-# other. test:audit, a few seconds of asking the npm registry, runs beside the
-# other tests on the second build runner, a Raspberry Pi (PI_RUNNER_TAG,
-# arm64); node:26.12.1-alpine is built for arm64 too. The other jobs stay on
-# the NUC: the Pi is about six times slower at CPU-bound work, so test:api
-# would end after test:app instead of beside it. To keep test:audit off the
-# Pi, set PI_RUNNER_TAG to the NUC's tag; to run every job on app-primary
-# again, set both variables to `app-primary`.
-#
-# The API image is tagged with the pipeline, so every pipeline deploys an
-# image of its own. The registry keeps only the newest (its cleanup policy),
-# and dist/ is kept for a week. To roll back, open the earlier pipeline
-# (Deployments > Environments > production lists them), re-run its
-# build:image (and its build, if the pipeline is more than a week old), then
-# its deploy. Pipelines from before 6 Dec 2026 have no build:image: their
-# deploy builds the image on app-primary, as it did then.
+workflow:
+  name: $PIPELINE_NAME
+  rules:
+    # The branch's own pipeline has checked the same commit.
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never
+    # Without its tag a job waits for a runner that will never come, so the pipeline says so in its name.
+    - if: '($CI_COMMIT_BRANCH || $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/) && ($BUILD_RUNNER_TAG == null || $POOL_RUNNER_TAG == null || $PI_RUNNER_TAG == null || $SAST_RUNNER_TAG == null || $DAST_RUNNER_TAG == null || $DEPLOY_RUNNER_TAG == null)'
+      variables:
+        PIPELINE_NAME: A runner tag is missing (docs/runbooks/release.md)
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+      variables:
+        PIPELINE_NAME: Release $CI_COMMIT_TAG
+    - if: '$CI_COMMIT_BRANCH'
+      variables:
+        PIPELINE_NAME: Checks of $CI_COMMIT_BRANCH
+
 variables:
-  BUILD_RUNNER_TAG: ibi-NUC8i7BEH-16GB-4vcpu-256GB
-  PI_RUNNER_TAG: raspberrypi-4GB-4vcpu-128GB
-  API_IMAGE: $CI_REGISTRY_IMAGE/api:$CI_PIPELINE_ID
+  PIPELINE_NAME: Eight Mile PDF
+  IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
+  SITE_URL: https://pdf-editor.eightmile.co.uk
+  # The release that takes over from 0.x: the only one whose pipeline has the job that moves the accounts. A CI variable of
+  # this name wins, for when 1.0.0 did not get that far (docs/runbooks/first-deploy.md).
+  MOVE_RELEASE: v1.0.0
 
-# Lint and unit tests of the editor. The repository is copied into the
-# container, not mounted writable, so node_modules never lands in the
-# runner's working tree.
-test:app:
+# For a release's tag and for nothing else: no branch, no merge request, no schedule, whatever ref it names.
+.release:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+
+# ---------------------------------------------------------------------------- settings
+settings:
+  stage: settings
+  tags:
+    - $PI_RUNNER_TAG
+  script:
+    - bash deploy/ci/settings.sh runners
+
+# ---------------------------------------------------------------------------- test
+# Every runner of ours is a shell runner, which ignores `image:` and `services:`. So each job starts a node:26.12.1 container
+# on a network of its own and runs its steps in it with `node_exec`, as the runner's user, so that the checkout stays
+# cleanable. Node 26 has no corepack, so that step installs the pnpm that packageManager and mise.toml name. The pnpm store
+# lives under .ci/, which is cached on the runner. after_script removes the containers and the network when a step fails too.
+#
+# Which runner takes what:
+# - BUILD_RUNNER_TAG: test:api, the heaviest, build:image, whose build cache lives there and whose image has to be of the
+#   server's kind, and load:staging, so that one release's numbers compare with the last's.
+# - POOL_RUNNER_TAG, several machines of the same kind: the two `next build`s, test:nginx, whose requests have to come
+#   faster than the limits they test, the copy's own check and the browser's jobs.
+# - PI_RUNNER_TAG, small and slow machines: the light jobs.
+# - SAST_RUNNER_TAG and DAST_RUNNER_TAG: the two security jobs, away from the machine that builds.
+# - DEPLOY_RUNNER_TAG: the server itself, which only pulls the image and runs it.
+.node:
   stage: test
   tags:
-    - $BUILD_RUNNER_TAG
-  only:
-    - main
-    - merge_requests
-  script:
+    - $POOL_RUNNER_TAG
+  variables:
+    NODE_RUN_ARGS: ''
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .ci/
+  before_script:
+    - docker network create "ci-$CI_JOB_ID"
     - |
-      docker run --rm -v "$CI_PROJECT_DIR:/src:ro" -e CI=true node:26.12.1-alpine sh -euc '
-        cp -a /src /app
-        cd /app
-        npm ci --no-audit --no-fund
-        npm run lint
-        npm test
-      '
+      docker run -d --name "node-$CI_JOB_ID" --network "ci-$CI_JOB_ID" \
+        -v "$CI_PROJECT_DIR":/app -w /app \
+        -u "$(id -u):$(id -g)" -e HOME=/tmp -e CI -e DATABASE_URL -e TEST_DATABASE_URL -e NEXT_TELEMETRY_DISABLED=1 \
+        $NODE_RUN_ARGS node:26.12.1 sleep infinity
+    - node_exec() { docker exec "node-$CI_JOB_ID" "$@"; }
+    - docker exec -u 0 "node-$CI_JOB_ID" npm install -g --silent --no-fund --no-audit pnpm@11.24.0
+    - node_exec pnpm install --frozen-lockfile --store-dir /app/.ci/pnpm-store
+    - node_exec pnpm packages:build
+  after_script:
+    - docker rm -f "node-$CI_JOB_ID" "pg-$CI_JOB_ID" || true
+    - docker network rm "ci-$CI_JOB_ID" || true
 
-# Typecheck and tests of the API (configuration only: see CLAUDE.md).
+# The small machines have little memory, and a container of `docker run` is under no cap of the runner's: so it has one here,
+# and a job that outgrows it fails rather than taking the machine down.
+.pi:
+  tags:
+    - $PI_RUNNER_TAG
+  variables:
+    NODE_RUN_ARGS: --memory 3g --memory-swap 3g
+
+# Unit, integration and e2e in one run against a Postgres of the version that the server runs, with the coverage gate.
 test:api:
-  stage: test
+  extends: .node
   tags:
     - $BUILD_RUNNER_TAG
-  only:
-    - main
-    - merge_requests
-  script:
+  variables:
+    POSTGRES_USER: pdf_editor
+    POSTGRES_PASSWORD: pdf_editor
+    POSTGRES_DB: pdf_editor_test
+    DATABASE_URL: 'postgres://pdf_editor:pdf_editor@postgres:5432/pdf_editor_test'
+    TEST_DATABASE_URL: 'postgres://pdf_editor:pdf_editor@postgres:5432/pdf_editor_test'
+  before_script:
+    - !reference [.node, before_script]
     - |
-      docker run --rm -v "$CI_PROJECT_DIR:/src:ro" -e CI=true node:26.12.1-alpine sh -euc '
-        cp -a /src /app
-        cd /app/server
-        npm ci --no-audit --no-fund
-        npm run typecheck
-        npm test
-      '
+      docker run -d --name "pg-$CI_JOB_ID" --network "ci-$CI_JOB_ID" --network-alias postgres \
+        -e POSTGRES_USER -e POSTGRES_PASSWORD -e POSTGRES_DB postgres:17-alpine
+    - timeout 60 sh -c "until docker exec pg-$CI_JOB_ID pg_isready -q -h 127.0.0.1 -U $POSTGRES_USER; do sleep 1; done"
+  script:
+    - node_exec pnpm --filter @pdf-editor/api typecheck
+    - node_exec pnpm --filter @pdf-editor/api test:cov --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+  coverage: '/^All files\s*\|\s*([\d.]+)/'
+  artifacts:
+    when: always
+    reports:
+      junit: apps/api/reports/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: apps/api/coverage/cobertura-coverage.xml
+    expire_in: 1 week
 
-# Dependency gate; deploy waits for it. audit-ci runs `npm audit` over
-# package-lock.json and server/package-lock.json, and fails on any high or critical
-# advisory in a production dependency that audit-ci.jsonc does not allowlist;
-# dev dependencies are skipped. It reads the lockfiles and asks the registry,
-# so it installs nothing of ours and builds nothing, and the checkout is
-# mounted read-only.
-test:audit:
+# The shared packages, the documents and the repository's own scripts.
+test:packages:
+  extends:
+    - .node
+    - .pi
+  script:
+    - node_exec pnpm --filter "./packages/*" run typecheck
+    - node_exec pnpm --filter "./packages/*" run test:cov --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+    - node_exec pnpm docs:check
+    - node_exec node --test scripts/check-docs.test.mjs scripts/local-router.test.mjs
+  coverage: '/^All files\s*\|\s*([\d.]+)/'
+  artifacts:
+    when: always
+    reports:
+      junit: packages/*/reports/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: packages/*/coverage/cobertura-coverage.xml
+    expire_in: 1 week
+
+# `next build` comes last: a server component that imports something of the browser's is an error only a build reports.
+test:client:
+  extends: .node
+  script:
+    - node_exec pnpm --filter @pdf-editor/client typecheck
+    - node_exec pnpm --filter @pdf-editor/client test:cov --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+    - node_exec pnpm --filter @pdf-editor/client build
+  coverage: '/^All files\s*\|\s*([\d.]+)/'
+  artifacts:
+    when: always
+    reports:
+      junit: apps/client/reports/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: apps/client/coverage/cobertura-coverage.xml
+    expire_in: 1 week
+
+test:site:
+  extends: .node
+  script:
+    - node_exec pnpm --filter @pdf-editor/site typecheck
+    - node_exec pnpm --filter @pdf-editor/site test:cov --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+    - node_exec pnpm --filter @pdf-editor/site build
+  coverage: '/^All files\s*\|\s*([\d.]+)/'
+  artifacts:
+    when: always
+    reports:
+      junit: apps/site/reports/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: apps/site/coverage/cobertura-coverage.xml
+    expire_in: 1 week
+
+# What a release leans on, against stand-ins for Docker and the server: the deploy, the move of the accounts, the wait for
+# Swarm, and the container's entrypoint in the image's own shell. And every shell script is read by shellcheck.
+test:deploy:
   stage: test
   tags:
     - $PI_RUNNER_TAG
-  only:
-    - main
-    - merge_requests
   script:
-    - |
-      docker run --rm -v "$CI_PROJECT_DIR":/app:ro -w /app node:26.12.1-alpine sh -ec '
-        npx --yes audit-ci@7.1.0 --config audit-ci.jsonc
-        npx --yes audit-ci@7.1.0 --config audit-ci.jsonc --directory server
-      '
+    - bash deploy/ci/settings.test.sh
+    - bash deploy/ci/stack.test.sh
+    - bash deploy/ci/wait-for-stack.test.sh
+    - bash deploy/ci/move-accounts.test.sh
+    - docker run --rm --network none --user node -v "$CI_PROJECT_DIR/deploy:/deploy:ro" node:26.12.1-alpine node --test /deploy/check-settings.test.mjs
+    - docker run --rm --network none --user node -v "$CI_PROJECT_DIR/deploy:/deploy:ro" node:26.12.1-alpine sh /deploy/ci/docker-entrypoint.test.sh
+    - docker run --rm --network none --user node -v "$CI_PROJECT_DIR/deploy:/deploy:ro" node:26.12.1-alpine sh /deploy/ci/docker-healthcheck.test.sh
+    - docker run --rm --network none --user node -v "$CI_PROJECT_DIR/deploy:/deploy:ro" node:26.12.1-alpine sh /deploy/ci/clean-image.test.sh
+    - docker run --rm --network none -v "$CI_PROJECT_DIR:/mnt:ro" koalaman/shellcheck:v0.11.0 -x deploy/*.sh deploy/ci/*.sh deploy/nginx/*.sh deploy/nginx/test/*.sh deploy/staging/*.sh scripts/*.sh
 
-# The editor: static files, served on app-primary by a stock nginx. The
-# container is kept until `docker cp` has taken dist/ out of it, which leaves
-# the files owned by the runner user, so the next checkout can clean them.
-build:
-  stage: build
+# The conf on the version the proxy runs. The first line keeps every name it defines (a map's variable, a zone) under
+# pdf_editor_: the proxy loads all sites' confs into one space, and refuses a name that another site has. Then `nginx -t`
+# as the proxy loads it, routing.sh, which sends requests through it to stand-ins, and reload.sh, which puts confs into a
+# running nginx as the deploy does.
+test:nginx:
+  stage: test
   tags:
-    - $BUILD_RUNNER_TAG
-  only:
-    - main
-  needs:
-    - test:app
+    - $POOL_RUNNER_TAG
   variables:
-    BUILD_CONTAINER: pdf-editor-build-$CI_JOB_ID
+    WORK: /tmp/pdf-editor-nginx-$CI_JOB_ID
   script:
+    - test -z "$(grep -oE '^map .*\{|zone=[^:; ]+:|^log_format [^ ]+' deploy/nginx/pdf-editor.conf | grep -vE '\$pdf_editor_[a-z0-9_]+ \{$|^zone=pdf_editor_|^log_format pdf_editor_')"
+    - mkdir -p "$WORK/conf.d" "$WORK/ssl"
+    - OLD_STATIC_UPSTREAM=old-static.example:8080 sh deploy/nginx/render.sh > "$WORK/conf.d/pdf-editor.conf"
+    - openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj "/CN=ci.invalid" -keyout "$WORK/ssl/key.pem" -out "$WORK/ssl/cert.pem"
     - |
-      docker run --name "$BUILD_CONTAINER" -v "$CI_PROJECT_DIR:/src:ro" -e CI=true node:26.12.1-alpine sh -euc '
-        cp -a /src /app
-        cd /app
-        npm ci --no-audit --no-fund
-        npm run build
-      '
-    - rm -rf dist
-    - docker cp "$BUILD_CONTAINER:/app/dist" dist
+      docker run --rm --entrypoint nginx \
+        -v "$CI_PROJECT_DIR/deploy/nginx/test/nginx.conf:/etc/nginx/nginx.conf:ro" \
+        -v "$WORK/conf.d:/etc/nginx/conf.d:ro" -v "$WORK/ssl:/etc/nginx/ssl:ro" \
+        nginx:stable-alpine -t
+    - bash deploy/nginx/test/routing.sh nginx:stable-alpine
+    - bash deploy/nginx/test/reload.sh nginx:stable-alpine
   after_script:
-    - docker rm -f "$BUILD_CONTAINER" >/dev/null 2>&1 || true
+    - rm -rf "/tmp/pdf-editor-nginx-$CI_JOB_ID"
+
+# No high or critical advisory in a production dependency. `pnpm audit` reads the lockfile and asks the registry, so the job
+# installs nothing. It fails when the registry cannot be asked, too, rather than passing.
+test:audit:
+  extends:
+    - .node
+    - .pi
+  before_script:
+    - docker network create "ci-$CI_JOB_ID"
+    - |
+      docker run -d --name "node-$CI_JOB_ID" --network "ci-$CI_JOB_ID" -v "$CI_PROJECT_DIR":/app -w /app \
+        -u "$(id -u):$(id -g)" -e HOME=/tmp $NODE_RUN_ARGS node:26.12.1 sleep infinity
+    - docker exec -u 0 "node-$CI_JOB_ID" npm install -g --silent --no-fund --no-audit pnpm@11.24.0
+  script:
+    - docker exec "node-$CI_JOB_ID" pnpm audit --prod --audit-level=high
+
+# scripts/sast.sh: Semgrep, pinned, over the source. The reports are kept when it fails too, and say which rule and line.
+test:sast:
+  stage: test
+  tags:
+    - $SAST_RUNNER_TAG
+  script:
+    - sh scripts/sast.sh
   artifacts:
-    paths:
-      - dist/
+    when: always
+    reports:
+      junit: reports/sast/junit.xml
+      sast: reports/sast/gl-sast-report.json
     expire_in: 1 week
 
-# The registry login lives in a directory made for the job (DOCKER_CONFIG) and
-# removed after it, so the job's token never stays in the runner user's
-# ~/.docker. The token only works while the job runs.
+# What only a release can be asked: that its tag is the version it says it is, everywhere, that the changelog has dated it
+# and the public one begins with it, and that every variable the deploy will need is there for this tag, rather than at the end.
+test:release:
+  extends: .release
+  stage: test
+  tags:
+    - $PI_RUNNER_TAG
+  script:
+    - bash deploy/ci/settings.sh release
+    - export VERSION="${CI_COMMIT_TAG#v}"
+    - |
+      for f in package.json apps/*/package.json packages/*/package.json; do
+        grep -qF "  \"version\": \"$VERSION\"," "$f" || { echo "The tag $CI_COMMIT_TAG is not the version in $f." >&2; exit 1; }
+      done
+    - grep -qF "'$VERSION'" apps/api/src/version.ts || { echo "The tag $CI_COMMIT_TAG is not the version in apps/api/src/version.ts." >&2; exit 1; }
+    - |
+      grep -qE "^$VERSION \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$" CHANGELOG.rst || { echo "CHANGELOG.rst has no dated entry for $VERSION." >&2; exit 1; }
+    - |
+      grep -m 1 "version: '" apps/site/src/content/releases.ts | grep -qF "'$VERSION'" || { echo "The public changelog (apps/site/src/content/releases.ts) does not begin with $VERSION." >&2; exit 1; }
+
+# ---------------------------------------------------------------------------- build
+# The registry's login lives in a directory made for the job and removed after it, so the job's token never stays in the
+# runner's own ~/.docker. The token works only while the job runs.
 .registry-login:
+  extends: .release
   variables:
     DOCKER_CONFIG: /tmp/docker-config-$CI_JOB_ID
   before_script:
@@ -129,130 +292,318 @@ build:
     - docker logout "$CI_REGISTRY" >/dev/null 2>&1 || true
     - rm -rf "$DOCKER_CONFIG"
 
-# The API image, built from server/ with no secret in it (the environment
-# arrives at deploy time) and checked for env files before it is pushed, as
-# every project's is. The runner keeps no copy; its build cache makes the next
-# build quick.
+# A container of the image that is never started. While it is there, no clean-up of another release's job on the same runner
+# (deploy/ci/prune.sh) can take the image away. Its labels are a staging copy's, so down.sh removes it, and sweep.sh the
+# one that a dead job left.
+.hold-image:
+  script:
+    - docker create --name "image-$CI_JOB_ID" --label "pdf-editor.staging=image-$CI_JOB_ID" --label "pdf-editor.staging.started=$(date +%s)" "$IMAGE" >/dev/null
+
+# Built once, checked for what must not be in it, and pushed. The registry keeps only the newest image (its cleanup policy)
+# and the runner none; its build cache makes the next build quick.
 build:image:
   extends: .registry-login
   stage: build
   tags:
     - $BUILD_RUNNER_TAG
-  only:
-    - main
   needs:
+    - settings
     - test:api
+    - test:packages
+    - test:client
+    - test:site
+    - test:deploy
+    - test:nginx
     - test:audit
+    - test:sast
+    - test:release
   script:
-    - docker build -t "$API_IMAGE" server/
-    - |
-      docker run --rm --entrypoint sh "$API_IMAGE" -c '
-        found=$(find /app -name node_modules -prune -o \( -name ".env" -o -name ".env.*" -o -name "*.env" \) ! -name "*.example" -print)
-        if [ -n "$found" ]; then echo "The image holds env files: $found" >&2; exit 1; fi
-      '
-    - docker push "$API_IMAGE"
+    - docker build -t "$IMAGE" .
+    - !reference [.hold-image, script]
+    - docker run --rm --network none --entrypoint sh "$IMAGE" /app/deploy/assert-clean-image.sh
+    - docker push "$IMAGE"
   after_script:
-    - docker rmi "$API_IMAGE" >/dev/null 2>&1 || true
+    - bash deploy/staging/down.sh "image-$CI_JOB_ID" || true
+    - docker rmi "$IMAGE" >/dev/null 2>&1 || true
     - !reference [.registry-login, after_script]
 
-# It builds nothing: it pulls this pipeline's API image, deploys it and waits
-# until the API runs it (a new task must pass its healthcheck and stay up for
-# a minute, or Swarm puts the old one back and this job fails). Only then does
-# it copy the editor's files, so a rolled-back API never faces a newer editor,
-# install the nginx site and remove the images the API no longer uses: this
-# host keeps no images of its own.
-deploy:
+# ---------------------------------------------------------------------------- staging
+# Before the server gets it, the release's image is tested as a sealed copy (docs/runbooks/staging.md). Each job boots a copy
+# of its own with deploy/staging/up.sh and removes it in after_script, whatever happened, so a job can be run again and a
+# cancelled pipeline leaves nothing. The copy makes its own passwords, and no CI variable is needed.
+#
+# test:staging, qa:staging and dast:staging gate the deploy. load:staging and qa:a11y:staging report. Each has a resource
+# group of its own, so that two pipelines never run one suite on one machine at once.
+.staging:
+  extends: .registry-login
+  stage: staging
+  tags:
+    - $POOL_RUNNER_TAG
+  needs:
+    - build:image
+  variables:
+    STAGING_ID: $CI_JOB_ID
+    STAGING_RUN_DIR: /tmp/pdf-editor-staging-$CI_JOB_ID
+  before_script:
+    - !reference [.registry-login, before_script]
+    - docker pull --quiet "$IMAGE"
+    - !reference [.hold-image, script]
+    # Nothing else clears a runner's disk of the images of earlier releases.
+    - bash deploy/ci/prune.sh || true
+  after_script:
+    - bash deploy/staging/down.sh "$STAGING_ID" "$STAGING_RUN_DIR" || true
+    - bash deploy/staging/down.sh "image-$CI_JOB_ID" || true
+    - !reference [.registry-login, after_script]
+
+# The copy's own check: pages, files, headers, an account from sign-up to closing, two visitors counted apart, and that
+# nothing in it reaches the internet.
+test:staging:
+  extends: .staging
+  resource_group: staging-check
+  script:
+    - bash deploy/staging/up.sh "$IMAGE" "$STAGING_RUN_DIR"
+    - bash deploy/staging/check.sh "$STAGING_RUN_DIR"
+
+# The suites are repositories of their own, beside this one in the same GitLab group. Each is cloned at its *_REF with the
+# job's token, so this project has to be on their job token allowlists. git asks for the token through a credential helper
+# of the job's own (the empty one first drops the runner's), so it is on no command line, in no address and not in the
+# clone's settings.
+.clone:
+  script:
+    - |
+      clone_suite() {
+        rm -rf "$1"
+        git -c credential.helper= \
+          -c credential.helper='!f() { [ "$1" != get ] || printf "username=gitlab-ci-token\npassword=%s\n" "$CI_JOB_TOKEN"; }; f' \
+          clone --depth 1 --branch "$2" "$CI_SERVER_URL/$CI_PROJECT_NAMESPACE/pdf-editor-$1.git" "$1"
+      }
+
+# pdf-editor-qa against the copy, writes included, in a real browser. Its Maven repository is filled first, on the runner's
+# network, with the tests that need no address (-Punit), because the run itself has no way out. -Dinsecure takes the copy's
+# own certificate, which the suite refuses unless nothing outside answers. In there the real name is the copy. gated.sh lets
+# a fault that the suite's own list knows of pass, until the day it is listed for, and nothing else.
+.qa-staging:
+  extends: .staging
+  variables:
+    QA_REF: main
+    QA_MAVEN_ARGS: -Pstaging
+  cache:
+    key: pdf-editor-qa-m2
+    paths:
+      - .ci/m2/
+  script:
+    - !reference [.clone, script]
+    - clone_suite qa "$QA_REF"
+    - mkdir -p .ci/m2
+    - |
+      docker run --rm --name "qa-warm-$CI_JOB_ID" -v "$CI_PROJECT_DIR":/app -w /app/qa -u "$(id -u):$(id -g)" -e HOME=/tmp \
+        -e SE_AVOID_STATS=true markhobson/maven-chrome:jdk-17 \
+        mvn -B -q -Dmaven.repo.local=/app/.ci/m2 test -Punit -Dheadless=true
+    - bash deploy/staging/up.sh "$IMAGE" "$STAGING_RUN_DIR"
+    - . "$STAGING_RUN_DIR/staging.env"
+    - |
+      docker run --rm --name "qa-$CI_JOB_ID" --network "$STAGING_NETWORK" --label "$STAGING_LABEL" --shm-size=2g \
+        -v "$CI_PROJECT_DIR":/app -w /app/qa -u "$(id -u):$(id -g)" -e HOME=/tmp \
+        --env-file "$STAGING_RUN_DIR/staging.env" --env-file "$STAGING_RUN_DIR/secrets.env" \
+        -e SE_OFFLINE=true -e SE_AVOID_STATS=true -e QA_MAVEN_ARGS \
+        markhobson/maven-chrome:jdk-17 \
+        sh -c 'bash ./gated.sh -B -o -Dmaven.repo.local=/app/.ci/m2 test $QA_MAVEN_ARGS -Dheadless=true -Dinsecure=true -DbaseUrl="$STAGING_URL" -DmailUrl="$STAGING_MAIL_URL"'
+
+qa:staging:
+  extends: .qa-staging
+  resource_group: staging-qa
+  artifacts:
+    when: always
+    paths:
+      - qa/target/screenshots/
+    reports:
+      junit: qa/target/surefire-reports/TEST-*.xml
+    expire_in: 1 week
+
+# Accessibility, on the copy only. It reports and does not gate.
+qa:a11y:staging:
+  extends: .qa-staging
+  resource_group: staging-qa-a11y
+  allow_failure: true
+  variables:
+    QA_MAVEN_ARGS: -Pa11y
+  artifacts:
+    when: always
+    paths:
+      - qa/target/axe/
+      - qa/target/screenshots/
+    reports:
+      junit: qa/target/surefire-reports/TEST-*.xml
+    expire_in: 1 week
+
+# pdf-editor-dast boots a copy, attacks it from the sealed network and searches its logs for every secret it planted. What
+# severity stops a release is the suite's own setting (FAIL_ON).
+dast:staging:
+  extends: .staging
+  tags:
+    - $DAST_RUNNER_TAG
+  resource_group: staging-dast
+  timeout: 45m
+  variables:
+    DAST_REF: main
+  script:
+    - !reference [.clone, script]
+    - clone_suite dast "$DAST_REF"
+    - DAST_IMAGE="$IMAGE" PDF_EDITOR_CORE_DIR="$CI_PROJECT_DIR" bash dast/scripts/dast.sh
+  after_script:
+    - !reference [.staging, after_script]
+    - docker rmi -f pdf-editor-dast-runner:local >/dev/null 2>&1 || true
+  artifacts:
+    when: always
+    paths:
+      - dast/report/findings.md
+      - dast/report/findings.json
+    reports:
+      junit: dast/report/junit.xml
+    expire_in: 1 week
+
+# pdf-editor-load boots a copy, fills it, and runs smoke and baseline through nginx and straight at the app. It only reports
+# until its marks are set from this runner's first numbers; then LOAD_REPORT_ONLY and allow_failure go.
+load:staging:
+  extends: .staging
+  tags:
+    - $BUILD_RUNNER_TAG
+  resource_group: staging-load
+  allow_failure: true
+  timeout: 40m
+  variables:
+    LOAD_REF: main
+    LOAD_REPORT_ONLY: '1'
+  script:
+    - !reference [.clone, script]
+    - clone_suite load "$LOAD_REF"
+    - cd load && LOAD_CORE_DIR="$CI_PROJECT_DIR" LOAD_RUN_DIR="$STAGING_RUN_DIR" sh scripts/load.sh --staging "$IMAGE"
+  artifacts:
+    when: always
+    paths:
+      - load/report/
+    reports:
+      junit: load/report/*.junit.xml
+    expire_in: 1 week
+
+# ---------------------------------------------------------------------------- deploy
+# The runner is the server itself. It builds nothing: it pulls the image and hands it to deploy/ci/stack.sh, which asks the
+# image about PROD_ENV and the proxy about the conf before it changes anything, and waits until the new version has stayed
+# up. Swarm puts the old one back by itself otherwise.
+#
+# To go back to an earlier release, run that release's build:image again and then its deploy:production
+# (docs/runbooks/rollback.md).
+deploy:production:
   extends: .registry-login
   stage: deploy
   tags:
-    - app-primary
-  only:
-    - main
+    - $DEPLOY_RUNNER_TAG
   needs:
-    - job: build
-      artifacts: true
-    - job: build:image
-    - job: test:api
-    - job: test:audit
-  # One deploy at a time, a rollback included.
+    - test:release
+    - build:image
+    - test:staging
+    - qa:staging
+    - dast:staging
+    # Waited for, and a gate once it stops being a report.
+    - load:staging
+  # One at a time, the move of the accounts and the way back included.
   resource_group: deploy-pdf-editor
   environment:
     name: production
-    url: https://pdf-editor.eightmile.co.uk
+    deployment_tier: production
+    url: $SITE_URL
   script:
-    - test -n "$PROD_ENV" || { echo "PROD_ENV is not set - see the note at the end of this file" >&2; exit 1; }
     - |
-      docker pull --quiet "$API_IMAGE" || {
-        echo "Could not pull $API_IMAGE. The registry keeps only the newest image: to roll back to this pipeline, re-run its build:image first, then this job." >&2
+      docker pull --quiet "$IMAGE" || {
+        echo "Could not pull $IMAGE. The registry keeps only the newest image: run this release's build:image again, then this job (docs/runbooks/rollback.md)." >&2
         exit 1
       }
+    - bash deploy/ci/stack.sh
+    - bash deploy/ci/prune.sh || echo "The clean-up of old images failed. The deploy stands, and the next one cleans up."
 
-    # The API's whole environment file arrives as one CI/CD variable and is
-    # written where the compose file reads it. It is not baked into the
-    # image, so the image holds no secrets and a variable change needs no
-    # rebuild, only a redeploy.
-    - sudo mkdir -p /opt/pdf-editor/dist
-    - printf '%s\n' "$PROD_ENV" | sudo tee /opt/pdf-editor/api.env >/dev/null
-    - sudo chmod 600 /opt/pdf-editor/api.env
+# Once, with 1.0.0, and by a person: 0.x's API stops, its accounts are copied, and the proxy is switched. Whatever fails
+# starts 0.x's API again and leaves the proxy alone (docs/runbooks/first-deploy.md). The pipeline waits for it.
+accounts:move:
+  stage: deploy
+  tags:
+    - $DEPLOY_RUNNER_TAG
+  needs:
+    - deploy:production
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $CI_COMMIT_TAG == $MOVE_RELEASE'
+      when: manual
+      allow_failure: false
+  resource_group: deploy-pdf-editor
+  environment:
+    name: production
+    action: access
+  script:
+    - bash deploy/ci/move-accounts.sh
 
-    - docker stack deploy --with-registry-auth --resolve-image never -c docker-compose.yml pdf-editor
-    # Only the API: the editor's nginx runs a stock image that this deploy
-    # does not change.
-    - bash deploy/ci/wait-for-stack.sh pdf-editor "$CI_PIPELINE_ID" 600 pdf-editor_pdf-editor-api
+# The way back to 0.x, for as long as it is still on the server: the 1.0 releases. It waits for nothing.
+accounts:back:
+  stage: deploy
+  tags:
+    - $DEPLOY_RUNNER_TAG
+  needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_TAG =~ /^v1\.0\.[0-9]+$/'
+      when: manual
+      allow_failure: true
+  resource_group: deploy-pdf-editor
+  environment:
+    name: production
+    action: access
+  script:
+    - bash deploy/ci/move-accounts.sh --back
 
-    # Static app. Files are added, never removed, so a page opened before this
-    # deploy can still load the chunks it asks for later.
-    - sudo cp -a dist/. /opt/pdf-editor/dist/
-    - sudo cp nginx/default.conf /opt/pdf-editor/nginx.conf
-
-    - sudo cp pdf-editor.conf /opt/stacks/proxy/conf.d/
-    - docker exec $(docker ps -q -f name=proxy_nginx) nginx -t
-    - docker exec $(docker ps -q -f name=proxy_nginx) nginx -s reload
-
-    # Keep only what runs. Swarm has settled (above), so the old task is gone;
-    # an image still in use refuses removal and goes on a later run.
-    # `pdf-editor-api:*` is the old scheme's image, built on this host.
+# ---------------------------------------------------------------------------- qa
+# pdf-editor-qa on the live site once the release is out, as a person reaches it. It only reads: every write a page makes is
+# answered in the browser and never sent. It reports and cannot undo the deploy.
+#
+# It signs in once, to an account made for it, with QA_EMAIL and QA_PASSWORD, which reach the tests through the container's
+# environment only: Surefire writes system properties into the reports that are kept.
+qa:e2e:
+  extends: .release
+  stage: qa
+  tags:
+    - $POOL_RUNNER_TAG
+  needs:
+    - deploy:production
+    - job: accounts:move
+      optional: true
+  resource_group: qa-pdf-editor
+  variables:
+    QA_REF: main
+    # More arguments for Maven, for a run by hand, such as -Dtest=EdgeTest.
+    QA_MAVEN_ARGS: ''
+  cache:
+    key: pdf-editor-qa-m2
+    paths:
+      - .ci/m2/
+  script:
+    - !reference [.clone, script]
+    - clone_suite qa "$QA_REF"
+    - mkdir -p .ci/m2
+    # That it is this release which people are sent to, and not the one before.
     - |
-      { docker images "$CI_REGISTRY_IMAGE/api" --format '{{.Repository}}:{{.Tag}}' | grep -vxF "$API_IMAGE"
-        docker images pdf-editor-api --format '{{.Repository}}:{{.Tag}}'
-      } | xargs -r docker rmi >/dev/null 2>&1 || true
+      timeout 300 sh -c 'until curl -fsS "$SITE_URL/api/health" | grep -qF "\"version\":\"${CI_COMMIT_TAG#v}\""; do sleep 5; done' \
+        || { echo "$SITE_URL does not say that it is ${CI_COMMIT_TAG#v}." >&2; exit 1; }
+    - |
+      docker run --rm --name "qa-$CI_JOB_ID" --shm-size=2g -v "$CI_PROJECT_DIR":/app -w /app/qa -u "$(id -u):$(id -g)" -e HOME=/tmp \
+        -e SITE_URL -e QA_MAVEN_ARGS -e QA_EMAIL -e QA_PASSWORD \
+        markhobson/maven-chrome:jdk-17 \
+        sh -c 'bash ./gated.sh -B -Dmaven.repo.local=/app/.ci/m2 test $QA_MAVEN_ARGS -DbaseUrl="$SITE_URL" -Dheadless=true'
   after_script:
-    - !reference [.registry-login, after_script]
-
-# Required CI/CD variables (Settings > CI/CD > Variables):
-#
-#   PROD_ENV   protected   The API's full environment file. Start from
-#                          server/api.env.example. Must set:
-#
-#                            DB_HOST=proxysql
-#                            DB_PORT=6033
-#                            DB_NAME=pdf_editor
-#                            DB_USERNAME, DB_PASSWORD
-#                            APP_ORIGIN=https://pdf-editor.eightmile.co.uk
-#                            SECURE_COOKIES=true
-#                            TRUST_PROXY_HOPS=2
-#                            MAIL_TRANSPORT=smtp
-#                            SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS
-#                            MAIL_FROM=Eight Mile PDF <no-reply@eightmile.co.uk>
-#
-#                          APP_ORIGIN must be the exact origin the editor is
-#                          served from, or the API refuses every write with 403.
-#
-#                          GitLab cannot mask a multi-line value, so mark it
-#                          Protected rather than Masked.
-#
-# The database itself is not created by the pipeline. Once, on the MySQL
-# server behind proxysql:
-#
-#   CREATE DATABASE pdf_editor CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-#   CREATE USER 'pdf_editor'@'%' IDENTIFIED BY '<password>';
-#   GRANT ALL ON pdf_editor.* TO 'pdf_editor'@'%';
-#
-# The API creates its own tables on first start, so the user needs DDL rights.
-# proxysql only forwards for users it knows, so the same user also has to be
-# added to its mysql_users table (LOAD MYSQL USERS TO RUNTIME; SAVE MYSQL USERS
-# TO DISK), or every connection is refused.
-#
-# Changing it and re-running the pipeline is enough to redeploy: the
-# per-pipeline image tag guarantees Swarm notices. The file lands at
-# /opt/pdf-editor/api.env on the manager, mode 600, and is never committed.
+    - docker rm -f "qa-$CI_JOB_ID" || true
+  artifacts:
+    when: always
+    paths:
+      - qa/target/screenshots/
+    reports:
+      junit: qa/target/surefire-reports/TEST-*.xml
+    expire_in: 1 week

@@ -1,0 +1,59 @@
+# What the image build may read: the source, the lockfile and four of deploy/'s scripts. Never an env file, a document or
+# build output: a stale tsbuildinfo, at any depth, makes tsc believe its output exists and write nothing.
+
+**/node_modules
+**/dist
+**/out
+**/build
+**/coverage
+**/reports
+**/*.tsbuildinfo
+**/.next
+**/next-env.d.ts
+apps/client/public/ocr
+**/*.log
+**/.DS_Store
+.git
+.github
+.githooks
+.claude
+.idea
+.vscode
+graphify-out
+docs
+docker-compose*.yml
+
+# Read by CI, the host and the tests, not by the build: leaving them out keeps a change to them from invalidating the
+# install.
+scripts
+Dockerfile
+.dockerignore
+.gitignore
+.gitlab-ci.yml
+.semgrepignore
+mise.toml
+.nvmrc
+deploy/ci
+deploy/dev
+deploy/docker
+deploy/nginx
+deploy/staging
+**/*.md
+CHANGELOG.rst
+
+# No build runs a test. `next build` would still type-check them, and the site's tests read the editor's source, whose
+# dependencies the site's stage does not install.
+**/*.test.ts
+**/*.test.tsx
+apps/api/test
+
+# Recordings and other people's work on a laptop, documents among them.
+**/.data
+.ci
+
+# No env file enters a build, and so no image. The whole file reaches the container only as the deploy's Swarm secret,
+# mounted at /app/configs/.env. deploy/assert-clean-image.sh checks the image that was built.
+configs
+**/.env
+**/.env.*
+**/*.env

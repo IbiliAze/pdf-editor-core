@@ -1,0 +1,63 @@
+# Eight Mile PDF on the Swarm host: one service running the API, the editor and the public site, from the image that
+# build:image pushed to the registry and the deploy job pulled. Deployed only by CI, from a `v*` tag (deploy/ci/stack.sh):
+#
+#   docker stack deploy --with-registry-auth --resolve-image never -c deploy/docker/pdf-editor-core.yml "$STACK_NAME"
+#
+# It stands beside 0.x's two services, in a stack of its own, until 1.1.0 takes those away. The names of the host's
+# networks come from CI variables, because this repository is public (docs/runbooks/release.md). PROXY_NETWORK is shared
+# with the reverse proxy, which reaches the service as `pdf-editor-core:5000` (the API), `:5001` (the editor) and `:5002`
+# (the site). DB_NETWORK reaches Postgres, and 0.x's MySQL for the one time the accounts are copied. Nothing publishes a
+# host port: a firewall on the host cannot filter ports that Swarm publishes.
+#
+# The env file comes from the CI variable PROD_ENV, never from the image. stack.sh makes a Swarm secret of it on every
+# deploy and names it in ENV_SECRET; Swarm mounts it at /app/configs/.env, owned by the image's `node` user (uid and gid
+# 1000) at mode 0400, where the API and the migration read it. A deploy that lacks one of these stops here, before
+# anything changes.
+services:
+  pdf-editor-core:
+    image: ${IMAGE:?IMAGE is not set; the deploy job sets it to the registry image to run (docs/runbooks/release.md)}
+    secrets:
+      - source: env
+        target: /app/configs/.env
+        uid: '1000'
+        gid: '1000'
+        mode: 0400
+    networks: [proxy, database]
+    # Nothing in it writes to a file. /tmp is there for a library that thinks it may.
+    read_only: true
+    volumes:
+      - type: tmpfs
+        target: /tmp
+        tmpfs:
+          size: 67108864
+    cap_drop: [ALL]
+    # An answer that was begun is finished, and an email that was promised is sent.
+    stop_grace_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        # Where the deploy job has pulled the image. The registry's login ends with that job, so another node could not.
+        constraints: [node.role == manager]
+      # The new task passes its healthcheck (migrations first, then all three servers) before the old one stops, so a
+      # deploy has no gap. The two share nothing but the database, and a migration of one release suits the release before
+      # it (docs/runbooks/rollback.md). The new one must also stay up for a minute, or Swarm puts the old one back.
+      update_config:
+        order: start-first
+        failure_action: rollback
+        monitor: 60s
+      rollback_config:
+        order: start-first
+      resources:
+        limits:
+          memory: 1G
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?PROXY_NETWORK is not set; it names the network of the reverse proxy (docs/runbooks/release.md)}
+  database:
+    external: true
+    name: ${DB_NETWORK:?DB_NETWORK is not set; it names the network of the databases (docs/runbooks/release.md)}
+secrets:
+  env:
+    external: true
+    name: ${ENV_SECRET:?ENV_SECRET is not set; it names the Swarm secret holding the env file (docs/runbooks/release.md)}
