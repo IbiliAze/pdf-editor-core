@@ -5,14 +5,13 @@ Hub: [docs/README.md](docs/README.md)
 
 Everything above applies. This page adds what is particular to working here with Claude Code.
 
-## The rebuild is under way
+## Where things stand
 
-On the branch `megalife-structure`, phase by phase. [The plan's status](docs/plans/PLAN-megalife-structure-STATUS.md) says what is done and what is next, and [the plan](docs/plans/PLAN-megalife-structure.md) is what the owner approved.
+1.0.0 is live since 2026-12-23. [The status of the rebuild](docs/plans/PLAN-megalife-structure-STATUS.md) says what was done, what was measured and what is known to be missing, and [the plan](docs/plans/PLAN-megalife-structure.md) is what the owner approved.
 
-- A phase ends with its gate green, a `/code-review` and the status file updated. Then the next begins.
-- The branch goes to GitLab only until 1.0.0 is live, by its address and not by `origin`, which pushes to GitHub as well.
-- The owner looks at the design at the end of phase 4, and is asked right before the accounts are moved.
-- `main` on GitLab has the new pipeline: a push to it is checked, and only a release's tag deploys. GitHub's `main` is still 0.x, and gets the rest once 1.0.0 is live.
+- A push to `main` is checked. Only a release's tag deploys ([release](docs/runbooks/release.md)).
+- `origin` pushes to GitLab and to GitHub, where this repository is public. What repairs a weakness that is still live goes to GitLab alone, by its address, until the release that repairs it is out.
+- Both services of 0.x and its MySQL stay until 1.1.0, for the way back in [first-deploy](docs/runbooks/first-deploy.md).
 
 ## Traps that have already cost time
 

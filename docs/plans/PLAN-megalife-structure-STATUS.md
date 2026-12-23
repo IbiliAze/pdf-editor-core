@@ -21,7 +21,7 @@ The owner has reviewed phases 4 to 8 and the features, and released them on 2026
 | 7 | Suites | done (session 5); two of their runs are left to the pipeline | Three private repositories beside this one. `qa`: every tool with the downloaded PDF read back, the phone, the keyboard and axe, accounts through Mailpit, and one test that watches the network for the words of a document. `dast`: 106 checks. `load`: five kinds of run, of which only the small one has been tried, because the others want a quiet machine. `qa` and `dast` ran on the image with the features. The accessibility tests and `load` did not: the owner left them to the pipeline on 2026-12-23. There both only report and hold up no release, so somebody has to read what they say before 1.0.0 goes live. |
 | 8 | Docs and clean-up | done (session 5) | `CONTRIBUTING`, `SECURITY`, `README`, the changelog, the runbooks and the verify-pdf skill describe what is there. The old app has left the tree; it is in the history and in `../.old-app`. |
 | 10-13 | The eight feature sets | done (session 5); reviewed by the owner on 2026-12-23 | All of them go into 1.0.0, so they come before phase 9 (D23): autosave and recent documents, the palette, stamps, Bates numbers and redacting by kind; cropping, sheets, bookmarks and measuring; other kinds of file, compression and details; recognising text; comparing; the form builder; comments. Seven more task pages on the site. See §2 for what was run, and phase 7 for what was not. |
-| 9 | 1.0.0 | under way | The three suites are released as 1.0.0. This repository goes to GitLab alone until 1.0.0 is live. Its tag waits for what only the owner can give: the database with its settings and an account for `qa:e2e` ([first-deploy](../runbooks/first-deploy.md), steps 1 to 4). The owner is asked again right before the account move |
+| 9 | 1.0.0 | done (session 5) | Live since 2026-12-23, 13:35 UTC. The three suites and the image passed the whole pipeline, the owner gave the go, and the accounts were moved: 11 of them with 17 sessions and 49 downloads, the same numbers as in the rehearsal, and 7 seconds between 0.x's API stopping and the switch. Both services of 0.x and its MySQL stay until 1.1.0 |
 
 ## 2. The numbers
 
@@ -189,11 +189,12 @@ It hides rather too much beside a redaction than a word too few. What follows fr
 - A line through a small part of a word that is parted at the end of a row is not listed. Neither is a thin one that runs along the bar of an "a" or an "e".
 - A file whose letter table is wrong may draw an "8" and call it a "3". In small type the picture of the word often does not show it.
 
-### For phase 9
+### From phase 9
 
-The plan says that an editor open from before lets downloads through while the old API is stopped. It does not: an answer of 502 is read as "not signed in", so whoever has a tab open is asked to sign up and cannot download until the switch is made. The time between the two is therefore kept short, and the release says so.
-
-To be looked at on the server, because nothing here can show it: whether the proxy is told each visitor's own address (F5), which is now a step of [first-deploy](../runbooks/first-deploy.md).
+- The first run of the new pipeline found three tests that leaned on the machine they were written on: a database that another test had made, the fonts of the system, and what `localhost` is in a container. It also found that a search of a page with thousands of alike findings took time with their square. All four are repaired, with the failure seen first.
+- `test:client` failed once in the release's own pipeline, by 7 ms of a limit of 2,000, and passed when it was started again on the same tag. The tests of long lines now measure how the work grows (`fairWork` in `apps/client/src/test/work.ts`). That commit came after the tag.
+- `qa:e2e` on the live site: 208 tests, of which 6 failed, in 4 checks. Everything a visitor uses passed: signing in, the editor, the phone's layout, the API, the public and the legal pages. Three failures are Cloudflare's own time for keeping pictures and scripts in the browser, which it puts in the place of nginx's; one is an error page that 0.x's static files answer with; and two are tests of the network watcher itself, which see Chrome's own requests on a machine that has the internet. They are for 1.0.1.
+- Not checked yet: Safari and Firefox, a real screen reader, a real telephone, Acrobat, and real scans.
 
 ## 5. How to run the baseline again
 
