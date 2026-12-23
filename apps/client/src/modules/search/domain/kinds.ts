@@ -39,14 +39,20 @@ const FINDERS: readonly [KindId, (text: string, isRecognised: boolean) => Place[
   ['email', emailAddresses],
 ];
 
-const holds = (a: Place, b: Place): boolean => a.from <= b.from && b.to <= a.to;
+const byStart = (a: Place, b: Place): number => a.from - b.from;
 
 /** Everything in a text that looks like one of the kinds. What is part of a surer one is not told again; what only touches one is, or some of it would stay. */
 export const kindsIn = (text: string, isRecognised = false): KindPlace[] => {
   const found: KindPlace[] = [];
   for (const [kind, find] of FINDERS) {
-    const surer = [...found];
-    for (const place of find(text, isRecognised)) if (!surer.some(other => holds(other, place))) found.push({ ...place, kind });
+    // Both from the start of the text, so that one look at each is enough: how far those reach that begin no later than this.
+    const surer = found.toSorted(byStart);
+    let next = 0;
+    let reach = -1;
+    for (const place of find(text, isRecognised).toSorted(byStart)) {
+      for (; next < surer.length && surer[next].from <= place.from; next += 1) reach = Math.max(reach, surer[next].to);
+      if (place.to > reach) found.push({ ...place, kind });
+    }
   }
-  return found.sort((a, b) => a.from - b.from);
+  return found.sort(byStart);
 };

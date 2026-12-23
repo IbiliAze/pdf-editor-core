@@ -1,5 +1,5 @@
 ////////////////////////////////////////////////////////////////////////////////??CONTEXTS
-import { rectsOverlap, unionRect, type FormField, type FormValue, type PageText, type Rect } from '../../document';
+import { unionRect, type FormField, type FormValue, type PageText, type Rect } from '../../document';
 ////////////////////////////////////////////////////////////////////////////////?USE-CASES
 import { answerIn, matchInField } from './answers';
 import { boxesForRange } from './find';
@@ -8,6 +8,7 @@ import type { Place } from '../domain/digitGroups';
 import type { Finding } from '../domain/finding';
 import { kindsIn } from '../domain/kinds';
 import type { Match } from '../domain/match';
+import { BoxesOnPage } from '../domain/onThePage';
 import { ownWords } from '../domain/ownWords';
 import { BREAK, partsBetween, plainText, stripsOf, type RunPart, type Strip, type Strips } from '../domain/strips';
 ////////////////////////////////////////////////////////////////////////////////////////??
@@ -89,16 +90,18 @@ const findingOf = ({ kind, rows }: Located, pageId: string): Finding => {
 
 /** Text is drawn twice to look bold, or to have a shadow. That is one thing to whoever looks at it, and both are covered. */
 const withoutDoubles = (findings: readonly Finding[]): Finding[] => {
-  const seen = new Map<string, Finding[]>();
-  return findings.filter(finding => {
+  const told: Finding[] = [];
+  const saying = new Map<string, BoxesOnPage>();
+  for (const finding of findings) {
     const key = `${finding.kind}|${finding.words}`;
-    const alike = seen.get(key) ?? [];
-    seen.set(key, alike);
-    const same = alike.find(({ parts }) => parts.some(({ rect }) => rectsOverlap(rect, finding.parts[0].rect)));
-    if (same) same.parts.push(...finding.parts);
-    else alike.push(finding);
-    return !same;
-  });
+    const alike = saying.get(key) ?? new BoxesOnPage();
+    saying.set(key, alike);
+    const same = alike.firstUnder(finding.parts[0].rect);
+    if (same === undefined) told.push(finding);
+    else told[same].parts.push(...finding.parts);
+    for (const { rect } of finding.parts) alike.add(rect, same ?? told.length - 1);
+  }
+  return told;
 };
 
 const strips = new WeakMap<PageText, Strips>();

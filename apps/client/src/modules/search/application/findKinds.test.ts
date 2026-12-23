@@ -231,7 +231,7 @@ describe('the answers of a form', () => {
 
 describe('a page of a very long line', () => {
   it('is searched in a moment', () => {
-    const text = pageOf(exact('jane@example.com, 07700 900123; '.repeat(3200), 0, 200, 5));
-    expect(workOf(() => expect(findingsOn({ pageId: 'p1', text }, {}, NO_WORDS)).toHaveLength(6400))).toBeLessThan(4000);
+    const text = pageOf(exact('jane@example.com, 07700 900123; '.repeat(12_800), 0, 200, 5));
+    expect(workOf(() => expect(findingsOn({ pageId: 'p1', text }, {}, NO_WORDS)).toHaveLength(25_600))).toBeLessThan(4000);
   });
 });
