@@ -5,6 +5,18 @@ Hub: `docs/README.md <docs/README.md>`_
 
 What changed in Eight Mile PDF, newest first.
 
+1.0.3 (2026-12-31)
+------------------
+
+The panes have a quieter edge, in the editor and on the public pages. What the editor does has not changed.
+
+- A pane is held by one thin, even rim, which brightens a little at two corners. The bright line along its top is gone. A
+  browser that cannot paint a border alone shows the even rim.
+- The sidebar, the panel beside the document and the cards are clearer, and in the dark they cast no shadow. Text on them
+  is still held at 4.5:1 (``glass.test.tsx``).
+- For somebody who asks for more contrast or less transparency, and in forced colours, the rim is a solid line.
+- The runbooks say what the registry keeps, and where that is set (``docs/runbooks/release.md``).
+
 1.0.2 (2026-12-23)
 ------------------
 

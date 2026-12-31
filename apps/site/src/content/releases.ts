@@ -12,6 +12,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.0.3',
+    month: '2026-12',
+    summary: 'A cleaner look for the panels, the menus and the cards. What the editor does has not changed.',
+    parts: [
+      {
+        title: 'Changed',
+        changes: [
+          'Panels, menus and cards have one thin, even edge with a soft light at two corners, in place of a bright line along the top.',
+          'If your device asks for more contrast or less transparency, that edge is now a clear, solid line.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.0.2',
     month: '2026-12',
     summary: 'A small correction to how the site hands out its files. Nothing in the editor has changed.',
