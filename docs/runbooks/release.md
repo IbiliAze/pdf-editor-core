@@ -56,6 +56,16 @@ The database is migrated by the container as it starts (`deploy/docker-entrypoin
 
 One cache rule in the zone, and it is not in this repository: for this host's files with the endings `js css png jpg svg ico webp ttf woff woff2 gz` outside `/api/`, **Browser TTL: respect origin**. Without it Cloudflare tells browsers to keep each of them for four hours, whatever nginx says, a file that is not there among them. Leave the endings in: a rule for the whole host makes pages eligible for Cloudflare's cache as well. `EdgeTest` in the QA suite notices when the rule is gone, and `cf-cache-status: DYNAMIC` on `/app` says that pages are left alone.
 
+## What the registry keeps
+
+One tag for each image: the newest. GitLab removes the others once a day, by the cleanup policy of this project (Settings > Packages and registries > Container registry): enabled, every day, keep the most recent **1** tag per image name, remove the tags matching `.*`, with no minimum age and no tag that is always kept. Until that day's run an earlier image may still be there, so do not count on it either way: `build:image` makes it again. It is a setting of GitLab and not of this repository, so nothing here notices when it changes. To read it:
+
+```bash
+glab api projects/:id | jq .container_expiration_policy     # "enabled": true, "keep_n": 1, "name_regex": ".*"
+```
+
+The three suites push no image and need no policy.
+
 ## The CI variables
 
 Settings > CI/CD > Variables, in this project; the runners' tags in its group, because the three suites use them too. `deploy/ci/settings.sh` has the same list: the first job of every pipeline fails with the names of the runner tags that are missing, and `test:release` with the names of all the rest, before anything is built. Their values are in the project's private notes and never in this repository.
@@ -111,7 +121,7 @@ Each of the three suites (`pdf-editor-qa`, `pdf-editor-dast`, `pdf-editor-load`)
 | `nginx -t failed with the new conf` | The proxy refuses it, or another site's conf is broken. nginx says which file and line | The confs are as they were, and nothing was deployed. Correct it and tag again |
 | `Swarm rolled it back` | The new container did not stay up. The old one serves | `docker service logs` of the service on the server says why |
 | A job runs for minutes and its log is empty | The runner took it and hangs. Whatever comes after it waits, and nothing says so | Cancel it, by force if it stays at "canceling", and run it again. The pipeline goes on from there |
-| `Could not pull …` | The registry keeps only the newest image | Run this release's `build:image` again, then the deploy |
+| `Could not pull …` | [The registry keeps only the newest image](#what-the-registry-keeps) | Run this release's `build:image` again, then the deploy |
 | A staging job fails and the live site is fine | That is what it is for | Read its report. Fix it on `main` and tag the next version: a tag that others have seen is not moved |
 
 The way back is [rollback](rollback.md).

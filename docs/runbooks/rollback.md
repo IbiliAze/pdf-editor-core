@@ -7,7 +7,7 @@ Hub: [docs/README.md](../README.md)
 
 ## How it works (30-second version)
 
-An earlier release comes back by deploying it again: its image, its nginx conf and its stack file, with `PROD_ENV` as it is now. There is one job for it, the `deploy:production` of that release's own pipeline. The registry keeps only the newest image, so `build:image` runs first.
+An earlier release comes back by deploying it again: its image, its nginx conf and its stack file, with `PROD_ENV` as it is now. There is one job for it, the `deploy:production` of that release's own pipeline. [The registry keeps only the newest image](release.md#what-the-registry-keeps), so `build:image` runs first.
 
 **The database does not go back.** A migration is never undone, and the earlier release runs on the newer tables. So that this works, a migration of one release has to suit the release before it: a column is added in one release and taken away, at the earliest, in the one after the last that used it.
 
