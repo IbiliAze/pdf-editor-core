@@ -59,6 +59,8 @@ describe('the site’s CSS variables', () => {
       'glass-surface': 'var(--pdf-raised)',
       'glass-chrome': 'var(--pdf-raised)',
       'glass-filter': 'none',
+      glints: 'none, none',
+      sheen: 'none',
     });
   });
 
@@ -68,6 +70,9 @@ describe('the site’s CSS variables', () => {
     expect(valuesIn(ruleFor('@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active){:root:root:root{'))).toEqual({
       ...solid,
       'glass-filter': 'none',
+      glints: 'none, none',
+      sheen: 'none',
+      rim: 'var(--pdf-dim)',
     });
     expect(valuesIn(ruleFor('@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){:root:root:root{'))).toEqual(solid);
     expect(valuesIn(ruleFor('@media (prefers-contrast: more), (forced-colors: active), print{:root:root:root{'))).toEqual({ glow: 'transparent' });
@@ -88,8 +93,21 @@ describe('the site’s CSS variables', () => {
   it('write a shadow from its layers', () => {
     const [[y, blur, opacity] = []] = SHADOWS.light.xs;
     expect(valuesIn(light)['shadow-xs']).toContain(`0 ${y}px ${blur}px rgb(0 0 0 / ${opacity})`);
-    // A pane's has the bright edge at its top as well.
-    expect(valuesIn(light)['shadow-pane']).toMatch(/^inset 0 1px 0 0 /);
+    // In dark a card rests with none: its rim is what sets it off.
+    expect(valuesIn(light)['shadow-pane']).toBe(valuesIn(light)['shadow-xs']);
+    expect(valuesIn(dark)['shadow-pane']).toBe('0 0 #0000');
+  });
+
+  // A list of clips one short would move every light to its neighbour's place, and leave the pane unfilled.
+  it('light a rim at two corners where the browser can paint a border alone, with a clip for every layer', () => {
+    for (const scheme of [light, dark]) expect(valuesIn(scheme).glints?.match(/radial-gradient\(/g)).toHaveLength(2);
+    const lit = valuesIn(ruleFor('@supports (background-clip: border-area){:root{'));
+    const layers = (value = '') => value.replace('var(--pdf-glints)', 'glint, glint').split(', ').length;
+    for (const pane of ['card', 'bar']) {
+      expect(layers(lit[`${pane}-light`])).toBe(layers(lit[`${pane}-clip`]));
+      expect(lit[`${pane}-light`]).toMatch(/, none$/);
+      expect(lit[`${pane}-clip`]).toMatch(/, border-box$/);
+    }
   });
 
   it('turn a hex colour into one that shows what is behind it', () => {

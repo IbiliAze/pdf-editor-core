@@ -2,7 +2,7 @@
 import type { GlassMaterial, GlassTier, Scheme, ShadowLayer } from './tokens';
 ////////////////////////////////////////////////////////////////////////////////////?THEME
 import { composite, rgba } from './color';
-import { GLASS, GLASS_BLUR, GLASS_FINISH, GLASS_REDUCED, GLASS_TIERS, GLOW, NEUTRALS } from './tokens';
+import { GLASS, GLASS_BLUR, GLASS_FINISH, GLASS_REDUCED, GLASS_TIERS, GLINT_REACH, GLOW, NEUTRALS } from './tokens';
 ////////////////////////////////////////////////////////////////////////////////////////??
 
 /**
@@ -35,9 +35,12 @@ export const glassFilter = (scheme: Scheme, blur: Exclude<GlassMaterial['blur'],
 export const shadowCss = (layers: readonly ShadowLayer[]): string =>
   layers.map(([y, blur, opacity]) => `0 ${y}px ${blur}px rgb(0 0 0 / ${opacity})`).join(', ');
 
+/** The light on one corner of a rim. */
+const glint = (corner: string, colour: string): string => `radial-gradient(circle ${GLINT_REACH}px at ${corner}, ${colour}, #FFFFFF00)`;
+
 /**
  * Every glass variable for one scheme: per material its colour (`-bg`), its filter, its solid fallback and its shadow;
- * the Reduced level's colour and filter; the rim and the top edge; the glow.
+ * the Reduced level's colour and filter; the rim, its two glints and the sheen; the glow.
  */
 export const glassVariables = (scheme: Scheme): CssVariables => {
   const neutrals = NEUTRALS[scheme];
@@ -48,12 +51,15 @@ export const glassVariables = (scheme: Scheme): CssVariables => {
     variables[`--pdf-glass-${tier}-bg`] = rgba(neutrals.raised, material.opacity[scheme]);
     if (material.blur !== 'none') variables[`--pdf-glass-${tier}-filter`] = glassFilter(scheme, material.blur);
     variables[`--pdf-glass-${tier}-solid`] = neutrals.raised;
-    variables[`--pdf-glass-${tier}-shadow`] = `var(--pdf-shadow-${material.shadow})`;
+    const shadow = material.shadow[scheme];
+    variables[`--pdf-glass-${tier}-shadow`] = shadow ? `var(--pdf-shadow-${shadow})` : 'none';
   }
   variables['--pdf-glass-reduced-bg'] = rgba(neutrals.raised, GLASS_REDUCED.opacity);
   variables['--pdf-glass-reduced-filter'] = `blur(${GLASS_REDUCED.blur}px)`;
   variables['--pdf-glass-rim'] = finish.rim;
-  variables['--pdf-glass-highlight'] = `inset 0 1px 0 0 ${finish.highlight}`;
+  // Always two layers: `glass.module.css` gives each layer a clip of its own, and one fewer would shift them.
+  variables['--pdf-glass-glints'] = `${glint('0 0', finish.glint)}, ${glint('100% 100%', finish.glintFar)}`;
+  variables['--pdf-glass-sheen'] = `linear-gradient(180deg, ${finish.sheen}, #FFFFFF00)`;
   variables['--pdf-glow'] = rgba(GLOW[scheme].tone, GLOW[scheme].peak);
   return variables;
 };

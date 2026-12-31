@@ -18,17 +18,24 @@
  *   raised   menus, hints and toasts: a lighter blur.
  *   overlay  dialogs, over an unblurred backdrop, and a phone's sheets.
  *
+ * What a pane is seen by is its edge: one even rim, which brightens at two corners (the end of this file). There is no lit
+ * line along the top, and in dark no shadow under what rests on the page: with either, a screen of panes looks heavy.
+ *
  * The faintest grey is held at 4.5:1 only on solid surfaces and surface glass. On the others it reads as secondary text
  * instead, which is held there.
  */
 
 :root[data-mantine-color-scheme] .surface {
+  --pdf-pane-sheen: var(--pdf-glass-sheen);
+
   background-color: var(--pdf-glass-surface-bg);
+  background-image: var(--pdf-pane-sheen);
   border: 1px solid var(--pdf-glass-rim);
-  box-shadow: var(--pdf-glass-highlight), var(--pdf-glass-surface-shadow);
+  box-shadow: var(--pdf-glass-surface-shadow);
 }
 
 :root[data-mantine-color-scheme] :is(.chrome, .raised, .overlay, .capsule) {
+  --pdf-pane-sheen: none;
   --pdf-dim: var(--pdf-text-2);
   --mantine-color-dimmed: var(--pdf-text-2);
 }
@@ -38,7 +45,7 @@
   border: 1px solid var(--pdf-glass-rim);
   -webkit-backdrop-filter: var(--pdf-glass-chrome-filter);
   backdrop-filter: var(--pdf-glass-chrome-filter);
-  box-shadow: var(--pdf-glass-highlight), var(--pdf-glass-chrome-shadow);
+  box-shadow: var(--pdf-glass-chrome-shadow);
 }
 
 :root[data-mantine-color-scheme] .raised {
@@ -46,7 +53,7 @@
 
   background-color: var(--pdf-glass-raised-bg);
   border: 1px solid var(--pdf-glass-rim);
-  box-shadow: var(--pdf-glass-highlight), var(--pdf-glass-raised-shadow);
+  box-shadow: var(--pdf-glass-raised-shadow);
   -webkit-backdrop-filter: var(--pdf-glass-raised-filter);
   backdrop-filter: var(--pdf-glass-raised-filter);
 }
@@ -58,8 +65,9 @@
 
 :root[data-mantine-color-scheme] .overlay {
   background-color: var(--pdf-glass-overlay-bg);
+  background-image: none;
   border: 1px solid var(--pdf-glass-rim);
-  box-shadow: var(--pdf-glass-highlight), var(--pdf-glass-overlay-shadow);
+  box-shadow: var(--pdf-glass-overlay-shadow);
   -webkit-backdrop-filter: var(--pdf-glass-overlay-filter);
   backdrop-filter: var(--pdf-glass-overlay-filter);
 }
@@ -93,7 +101,7 @@
   border: 1px solid var(--pdf-glass-rim);
   border-radius: inherit;
   background-color: var(--pdf-glass-chrome-bg);
-  box-shadow: var(--pdf-glass-highlight), var(--pdf-glass-chrome-shadow);
+  box-shadow: var(--pdf-glass-chrome-shadow);
   pointer-events: none;
 }
 
@@ -102,4 +110,24 @@
 :root[data-mantine-color-scheme] :is(.chrome, .raised, .overlay) :is(.chrome, .raised, .overlay) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+/*
+ * The light on two corners, painted in the border alone, under the see-through rim. It stands after the materials, whose
+ * `background-image` it replaces. A pane's colour is clipped as the last layer is, so the last is an empty one that covers
+ * the whole box; without it the pane would be filled in its border only. A browser that does not know `border-area` keeps
+ * the even rim.
+ */
+@supports (background-clip: border-area) {
+  :root[data-mantine-color-scheme] :is(.surface, .chrome, .raised, .overlay) {
+    background-image: var(--pdf-pane-sheen), var(--pdf-glass-glints), none;
+    background-origin: border-box;
+    background-clip: border-box, border-area, border-area, border-box;
+  }
+
+  :root[data-mantine-color-scheme] .capsule::after {
+    background-image: var(--pdf-glass-glints), none;
+    background-origin: border-box;
+    background-clip: border-area, border-area, border-box;
+  }
 }

@@ -47,6 +47,12 @@ const ROLES: Record<Scheme, Record<TextRole, string>> = {
   dark: { text: NEUTRALS.dark.text, text2: NEUTRALS.dark.text2, dim: NEUTRALS.dark.dim },
 };
 
+/** What a material shows over a ground: a surface has its sheen as well, at its strongest along the top. */
+const paneOver = (scheme: Scheme, tier: GlassTier, under: string, opacity?: number): string => {
+  const pane = glassOver(scheme, tier, under, opacity);
+  return tier === 'surface' ? composite('#FFFFFF', parseInt(GLASS_FINISH[scheme].sheen.slice(7), 16) / 255, pane) : pane;
+};
+
 /** The materials that something passes under. */
 const BLURRED = GLASS_TIERS.filter(tier => GLASS[tier].blur !== 'none');
 
@@ -60,7 +66,7 @@ const inks = (scheme: Scheme, tier: GlassTier): Record<string, string> => ({
 const unreadable = (scheme: Scheme, tier: GlassTier, opacity?: number): string[] =>
   Object.entries(grounds(scheme, tier)).flatMap(([name, under]) =>
     Object.entries(inks(scheme, tier))
-      .map(([ink, colour]) => [`${ink} over ${name}`, contrast(colour, glassOver(scheme, tier, under, opacity))] as const)
+      .map(([ink, colour]) => [`${ink} over ${name}`, contrast(colour, paneOver(scheme, tier, under, opacity))] as const)
       .filter(([, ratio]) => ratio < TEXT)
       .map(([what, ratio]) => `${what}: ${ratio.toFixed(2)}`),
   );
@@ -121,11 +127,21 @@ describe('the glass materials', () => {
     }
   });
 
-  // Dark glass shows through a bright hairline and a wide, saturated blur, never through gloss (megalife's finding).
-  it('finishes dark panes with a 12 % rim and a 14 % top edge, and blurs dark wider than light', () => {
-    expect(GLASS_FINISH.dark.rim).toBe(`${NEUTRALS.dark.text}1F`);
-    expect(GLASS_FINISH.dark.highlight).toBe('#FFFFFF24');
+  // Dark glass shows through a thin even rim and a wide, saturated blur, never through gloss.
+  it('finishes dark panes with a 12 % rim, a glint of 14 % and one of 6 %, and blurs dark wider than light', () => {
+    expect(GLASS_FINISH.dark).toEqual({ rim: `${NEUTRALS.dark.text}1F`, glint: '#FFFFFF24', glintFar: '#FFFFFF0F', sheen: '#FFFFFF08' });
     expect(GLASS_BLUR.dark.full).toBeGreaterThan(GLASS_BLUR.light.full);
+  });
+});
+
+describe('the edge of a pane', () => {
+  it.each(SCHEMES)('has two glints in %s, one for each clip the stylesheet gives them', scheme => {
+    expect(glassVariables(scheme)['--pdf-glass-glints']?.match(/radial-gradient\(/g)).toHaveLength(2);
+  });
+
+  it('casts a shadow under a card in light, and none in dark', () => {
+    expect(glassVariables('light')['--pdf-glass-surface-shadow']).toBe('var(--pdf-shadow-xs)');
+    expect(glassVariables('dark')['--pdf-glass-surface-shadow']).toBe('none');
   });
 });
 
@@ -208,6 +224,15 @@ describe('the stylesheets', () => {
     expect(rule).toContain('--mantine-color-dimmed: var(--pdf-text-2);');
   });
 
+  it('draws the glints in the border alone, after the materials, over an empty layer that keeps the pane filled', () => {
+    const css = read('glass.module.css');
+    const glints = css.slice(css.indexOf('@supports (background-clip: border-area)'));
+    expect(glints).toContain('background-image: var(--pdf-pane-sheen), var(--pdf-glass-glints), none;');
+    expect(glints).toContain('background-clip: border-box, border-area, border-area, border-box;');
+    expect(css.lastIndexOf('background-color:')).toBeLessThan(css.indexOf('@supports (background-clip: border-area)'));
+    expect(css).not.toMatch(/inset 0 1px/);
+  });
+
   it('drops the blur of a pane inside another, and draws a dialog over the card it also is', () => {
     const css = read('glass.module.css');
     expect(css).toContain(':is(.chrome, .raised, .overlay) :is(.chrome, .raised, .overlay) {');
@@ -226,6 +251,11 @@ describe('the stylesheets', () => {
       expect(off).toContain(`--pdf-glass-${tier}-filter: none;`);
       expect(asked).toContain(`--pdf-glass-${tier}-filter: none;`);
     }
+    for (const block of [off, asked]) {
+      expect(block).toContain('--pdf-glass-glints: none, none;');
+      expect(block).toContain('--pdf-glass-sheen: none;');
+    }
+    expect(asked).toContain('--pdf-glass-rim: var(--pdf-dim);');
   });
 
   // Forced colours keep a pane's alpha, so without its blur a see-through pane would show the text under it.

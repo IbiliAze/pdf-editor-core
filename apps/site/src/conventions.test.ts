@@ -67,7 +67,8 @@ const declared = (test: (property: string, value: string) => boolean, rules = RU
 /** What a property may be given, where the design has a variable for it. The first that names the property counts. */
 const FROM_THE_DESIGN: ReadonlyArray<[property: RegExp, value: RegExp]> = [
   [/radius$/, /^var\(--pdf-radius-\w+\)$/],
-  [/^background-image$/, /^var\(--pdf-lights\)$/],
+  // The page's two lights, and what lies over the colour of a card and of the header: its glints and its sheen.
+  [/^background-image$/, /^var\(--pdf-(?:lights|card-light|bar-light)\)$/],
   [/color$|^(?:background|fill|stroke)$/, /^(?:var\(--pdf-[\w-]+\)|transparent|currentColor|inherit|none)$/],
   [
     /^(?:border|outline)(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?$/,

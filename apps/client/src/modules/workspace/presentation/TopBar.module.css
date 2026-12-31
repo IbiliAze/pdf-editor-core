@@ -78,8 +78,10 @@
   }
 }
 
-/* On a phone it reaches from edge to edge, up behind the status bar. */
+/* On a phone it reaches from edge to edge, up behind the status bar, and has no corners to catch a light. */
 .narrow {
+  --pdf-glass-glints: none, none;
+
   position: relative;
   top: 0;
   inset-inline: 0;

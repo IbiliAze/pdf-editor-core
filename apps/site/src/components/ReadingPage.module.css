@@ -20,7 +20,10 @@
   padding: 24px;
   border: 1px solid var(--pdf-rim);
   border-radius: var(--pdf-radius-lg);
-  background: var(--pdf-glass-surface);
+  background-color: var(--pdf-glass-surface);
+  background-image: var(--pdf-card-light);
+  background-origin: border-box;
+  background-clip: var(--pdf-card-clip);
   box-shadow: var(--pdf-shadow-pane);
   color: var(--pdf-text-2);
   font-size: var(--pdf-size-sm);

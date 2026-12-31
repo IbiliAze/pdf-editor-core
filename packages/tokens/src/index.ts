@@ -170,7 +170,8 @@ export interface GlassMaterial {
   /** The greys it may carry, and the colours it may carry as text: a test measures each one over the worst that can be behind it. */
   text: readonly TextRole[];
   signals: readonly SemanticName[];
-  shadow: ShadowSize;
+  /** What it casts, or nothing: in dark the rim alone sets off what rests on the page. */
+  shadow: Record<Scheme, ShadowSize | null>;
 }
 
 /**
@@ -180,10 +181,10 @@ export interface GlassMaterial {
  * Surface has no blur. It lies beside large canvases that change with every scroll, and a blur is drawn again each time.
  */
 export const GLASS: Record<GlassTier, GlassMaterial> = {
-  surface: { opacity: { light: 0.86, dark: 0.86 }, blur: 'none', text: ['text', 'text2', 'dim'], signals: SEMANTIC_NAMES, shadow: 'sm' },
-  chrome: { opacity: { light: 0.9, dark: 0.88 }, blur: 'full', text: ['text', 'text2'], signals: ['brand'], shadow: 'sm' },
-  raised: { opacity: { light: 0.94, dark: 0.92 }, blur: 'minimal', text: ['text', 'text2'], signals: ['brand', 'negative'], shadow: 'md' },
-  overlay: { opacity: { light: 0.95, dark: 0.93 }, blur: 'full', text: ['text', 'text2'], signals: SEMANTIC_NAMES, shadow: 'xl' },
+  surface: { opacity: { light: 0.72, dark: 0.62 }, blur: 'none', text: ['text', 'text2', 'dim'], signals: SEMANTIC_NAMES, shadow: { light: 'xs', dark: null } },
+  chrome: { opacity: { light: 0.9, dark: 0.88 }, blur: 'full', text: ['text', 'text2'], signals: ['brand'], shadow: { light: 'sm', dark: 'sm' } },
+  raised: { opacity: { light: 0.94, dark: 0.92 }, blur: 'minimal', text: ['text', 'text2'], signals: ['brand', 'negative'], shadow: { light: 'md', dark: 'md' } },
+  overlay: { opacity: { light: 0.95, dark: 0.93 }, blur: 'full', text: ['text', 'text2'], signals: SEMANTIC_NAMES, shadow: { light: 'xl', dark: 'xl' } },
 };
 
 /** The blur, as CSS `blur()` takes it in px, and how much it saturates. */
@@ -195,11 +196,18 @@ export const GLASS_BLUR: Record<Scheme, { full: number; minimal: number; saturat
 /** Transparency "Reduced": every pane nearly opaque, under a light blur. "Off" is the pane's own solid colour. */
 export const GLASS_REDUCED = { opacity: 0.97, blur: 8 } as const;
 
-/** The finish of a pane, as `#RRGGBBAA`: its rim in the scheme's text colour, and the bright line along its top edge. */
-export const GLASS_FINISH: Record<Scheme, { rim: string; highlight: string }> = {
-  light: { rim: '#1F29371A', highlight: '#FFFFFFB3' },
-  dark: { rim: '#EEF0F51F', highlight: '#FFFFFF24' },
+/**
+ * The finish of a pane, as `#RRGGBBAA`: its rim in the scheme's text colour, even on all four sides; the light that rim
+ * catches at the top left corner (`glint`) and, less, at the bottom right (`glintFar`); and the faint light down a pane
+ * that rests on the page (`sheen`), which a light page has no use for. The numbers are the `glass-borders` skill's.
+ */
+export const GLASS_FINISH: Record<Scheme, { rim: string; glint: string; glintFar: string; sheen: string }> = {
+  light: { rim: '#1F29371A', glint: '#FFFFFFCC', glintFar: '#FFFFFF66', sheen: '#FFFFFF00' },
+  dark: { rim: '#EEF0F51F', glint: '#FFFFFF24', glintFar: '#FFFFFF0F', sheen: '#FFFFFF08' },
 };
+
+/** How far a glint reaches from its corner, in px. */
+export const GLINT_REACH = 48;
 
 /** Behind a dialog: black at this opacity, never blurred. */
 export const BACKDROP_OPACITY = 0.35;

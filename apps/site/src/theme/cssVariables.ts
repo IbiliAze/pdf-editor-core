@@ -7,6 +7,7 @@ import {
   GLASS_BLUR,
   GLASS_FINISH,
   GLASS_REDUCED,
+  GLINT_REACH,
   GLOW,
   LAYOUT,
   MOTION,
@@ -67,6 +68,9 @@ const schemeVariables = (scheme: Scheme): Variables => {
     'glass-filter': `blur(${GLASS_BLUR[scheme].full}px) saturate(${GLASS_BLUR[scheme].saturate})`,
     'glass-reduced': withAlpha(neutrals.raised, GLASS_REDUCED.opacity),
     rim: GLASS_FINISH[scheme].rim,
+    // The light the rim catches at two corners, always two layers, and the faint one down a card.
+    glints: `${glint('0 0', GLASS_FINISH[scheme].glint)}, ${glint('100% 100%', GLASS_FINISH[scheme].glintFar)}`,
+    sheen: `linear-gradient(180deg, ${GLASS_FINISH[scheme].sheen}, #FFFFFF00)`,
     // Two faint, still lights behind the page.
     glow: withAlpha(GLOW[scheme].tone, GLOW[scheme].peak),
     'brand-fill': brand.fill,
@@ -94,6 +98,11 @@ const sharedVariables = (): Variables => ({
   // Where the two lights stand, as on the editor's account pages: over the top of the window and past its lower corner.
   lights: ['56rem 40rem at 18% -6%', '48rem 36rem at 96% 104%'].map(place => `radial-gradient(${place}, var(--pdf-glow), transparent 72%)`).join(', '),
   'corner-scale': '1',
+  // What lies over a pane's colour, and which part of the pane each layer covers. `ON_REQUEST` adds the glints.
+  'card-light': 'var(--pdf-sheen)',
+  'card-clip': 'border-box',
+  'bar-light': 'none',
+  'bar-clip': 'border-box',
   'radius-xs': radius(RADIUS.xs),
   'radius-sm': radius(RADIUS.sm),
   'radius-md': radius(RADIUS.md),
@@ -146,8 +155,14 @@ const rem = (px: number): string => `${px / 16}rem`;
 const shadow = (scheme: Scheme, size: ShadowSize): string =>
   SHADOWS[scheme][size].map(([y, blur, opacity]) => `0 ${y}px ${blur}px rgb(0 0 0 / ${opacity})`).join(', ');
 
-/** A pane's shadow, under the bright edge at its top. */
-const paneShadow = (scheme: Scheme, tier: GlassTier): string => `inset 0 1px 0 0 ${GLASS_FINISH[scheme].highlight}, ${shadow(scheme, GLASS[tier].shadow)}`;
+/** A pane's shadow, or one that cannot be seen where the design gives it none. */
+const paneShadow = (scheme: Scheme, tier: GlassTier): string => {
+  const size = GLASS[tier].shadow[scheme];
+  return size ? shadow(scheme, size) : '0 0 #0000';
+};
+
+/** The light on one corner of a rim. */
+const glint = (corner: string, colour: string): string => `radial-gradient(circle ${GLINT_REACH}px at ${corner}, ${colour}, #FFFFFF00)`;
 
 const write = (variables: Variables): string =>
   Object.entries(variables)
@@ -159,17 +174,27 @@ const paneOf = (colour: string, filter?: string): string =>
 
 const SOLID = 'var(--pdf-raised)';
 
+/** No light on a pane. The glints stay two layers, or every clip after them would move along by one. */
+const UNLIT: Variables = { glints: 'none, none', sheen: 'none' };
+
 /**
  * What changes for some browsers and some readers. The corners grow only where the browser draws the shape, which
- * `global.css` gives to everything. The glass follows the transparency that was chosen in the editor. It is solid,
+ * `global.css` gives to everything. The glints are painted in the border alone, where the browser can: a pane's colour is
+ * clipped as its last layer is, so the last is an empty one that covers the whole pane. The glass follows the transparency that was chosen in the editor. It is solid,
  * whatever was chosen, for a reader who asked for less transparency or more contrast, in forced colours, and in a browser
  * that cannot blur what is behind it. The repeated `:root` outranks both schemes, and each rule the ones before it.
  */
 const ON_REQUEST = [
   `@supports (corner-shape: ${CORNER.shape}){:root{${write({ 'corner-scale': String(CORNER.scale) })}}}`,
+  `@supports (background-clip: border-area){:root{${write({
+    'card-light': 'var(--pdf-sheen), var(--pdf-glints), none',
+    'card-clip': 'border-box, border-area, border-area, border-box',
+    'bar-light': 'var(--pdf-glints), none',
+    'bar-clip': 'border-area, border-area, border-box',
+  })}}}`,
   `:root:root[data-glass='reduced']{${paneOf('var(--pdf-glass-reduced)', `blur(${GLASS_REDUCED.blur}px)`)}}`,
-  `:root:root[data-glass='off']{${paneOf(SOLID, 'none')}}`,
-  `@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active){:root:root:root{${paneOf(SOLID, 'none')}}}`,
+  `:root:root[data-glass='off']{${paneOf(SOLID, 'none')}${write(UNLIT)}}`,
+  `@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active){:root:root:root{${paneOf(SOLID, 'none')}${write({ ...UNLIT, rim: 'var(--pdf-dim)' })}}}`,
   `@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){:root:root:root{${paneOf(SOLID)}}}`,
   `@media (prefers-contrast: more), (forced-colors: active), print{:root:root:root{${write({ glow: 'transparent' })}}}`,
 ];

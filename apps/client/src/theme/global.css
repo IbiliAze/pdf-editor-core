@@ -47,7 +47,7 @@ html body {
   --pdf-glass-overlay-filter: var(--pdf-glass-reduced-filter);
 }
 
-/* Transparency: Off. Solid panes, with no blur and no bright edge. */
+/* Transparency: Off. Solid panes, with no blur and no light on them. */
 :root[data-mantine-color-scheme][data-glass='off'] {
   --pdf-glass-surface-bg: var(--pdf-glass-surface-solid);
   --pdf-glass-chrome-bg: var(--pdf-glass-chrome-solid);
@@ -56,12 +56,13 @@ html body {
   --pdf-glass-chrome-filter: none;
   --pdf-glass-raised-filter: none;
   --pdf-glass-overlay-filter: none;
-  --pdf-glass-highlight: 0 0 0 0 transparent;
+  --pdf-glass-glints: none, none;
+  --pdf-glass-sheen: none;
 }
 
 /* Off by itself, whatever the setting, for somebody who asked for less transparency or more contrast, and in forced
    colours, which paint the system's ground in each pane's own alpha: unblurred, a see-through pane would show the page
-   beneath it. Safari does not report reduced transparency, so there the Transparency setting is the way to it. */
+   beneath it. The rim is a solid line there. Safari does not report reduced transparency, so there the Transparency setting is the way to it. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   :root[data-mantine-color-scheme][data-mantine-color-scheme] {
     --pdf-glass-surface-bg: var(--pdf-glass-surface-solid);
@@ -71,7 +72,9 @@ html body {
     --pdf-glass-chrome-filter: none;
     --pdf-glass-raised-filter: none;
     --pdf-glass-overlay-filter: none;
-    --pdf-glass-highlight: 0 0 0 0 transparent;
+    --pdf-glass-glints: none, none;
+    --pdf-glass-sheen: none;
+    --pdf-glass-rim: var(--pdf-dim);
   }
 }
 

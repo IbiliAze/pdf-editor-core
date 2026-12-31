@@ -73,13 +73,17 @@ describe('@pdf-editor/tokens', () => {
   it('makes every glass material nearly opaque when transparency is reduced, and casts a shadow the design has', () => {
     expect(GLASS_TIERS).toEqual(['surface', 'chrome', 'raised', 'overlay']);
     for (const tier of GLASS_TIERS) {
-      expect(SHADOW_SIZES).toContain(GLASS[tier].shadow);
       for (const scheme of SCHEMES) {
+        const shadow = GLASS[tier].shadow[scheme];
+        if (shadow !== null) expect(SHADOW_SIZES).toContain(shadow);
         expect(GLASS[tier].opacity[scheme], `${tier}, ${scheme}`).toBeGreaterThan(0.5);
         expect(GLASS_REDUCED.opacity, `${tier}, ${scheme}`).toBeGreaterThan(GLASS[tier].opacity[scheme]);
       }
     }
     expect(GLASS.surface.blur, 'beside a canvas that scrolls').toBe('none');
+    // Only what rests on a dark page does without one: what floats over a document needs it to stand off the page.
+    const without = GLASS_TIERS.flatMap(tier => SCHEMES.filter(scheme => GLASS[tier].shadow[scheme] === null).map(scheme => `${tier}, ${scheme}`));
+    expect(without).toEqual(['surface, dark']);
     for (const scheme of SCHEMES) for (const colour of Object.values(GLASS_FINISH[scheme])) expect(colour).toMatch(/^#[0-9A-F]{8}$/);
   });
 

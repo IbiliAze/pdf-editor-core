@@ -18,7 +18,10 @@
   border: 1px solid var(--pdf-rim);
   border-radius: var(--pdf-radius-pill);
   corner-shape: round;
-  background: var(--pdf-glass-chrome);
+  background-color: var(--pdf-glass-chrome);
+  background-image: var(--pdf-bar-light);
+  background-origin: border-box;
+  background-clip: var(--pdf-bar-clip);
   box-shadow: var(--pdf-shadow-bar);
   -webkit-backdrop-filter: var(--pdf-glass-filter);
   backdrop-filter: var(--pdf-glass-filter);
